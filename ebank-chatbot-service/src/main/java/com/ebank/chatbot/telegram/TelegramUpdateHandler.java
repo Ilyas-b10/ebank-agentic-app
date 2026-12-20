@@ -37,25 +37,25 @@ public class TelegramUpdateHandler {
     private static final Pattern COMMAND = Pattern.compile("^/([A-Za-z_]+)(?:@\\w+)?\\s*(.*)$", Pattern.DOTALL);
 
     static final String NOT_LINKED = """
-            Votre compte Telegram n'est pas relie a un client EBank : je ne peux donner acces a aucune donnee bancaire.
+            Votre compte Telegram n'est pas relié à un client EBank : je ne peux donner accès à aucune donnée bancaire.
             Pour le relier :
-            1. connectez-vous a votre espace client EBank (Mon espace) ;
-            2. dans la carte Telegram, cliquez sur « Generer un code » ;
+            1. connectez-vous à votre espace client EBank (Mon espace) ;
+            2. dans la carte Telegram, cliquez sur « Générer un code » ;
             3. envoyez-moi ici : /lier VOTRE-CODE""";
 
     static final String WELCOME_LINKED = """
-            Bonjour ! Votre compte est relie. Je peux vous aider a deposer une demande de credit : \
-            indiquez le montant souhaite (en MAD) et la duree (en mois). Pour suivre vos demandes, envoyez /demandes.""";
+            Bonjour ! Votre compte est relié. Je peux vous aider à déposer une demande de crédit : \
+            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes.""";
 
     static final String LINKED = """
-            Compte relie avec succes. Vous pouvez maintenant deposer une demande de credit : \
-            indiquez le montant souhaite (en MAD) et la duree (en mois). Pour suivre vos demandes, envoyez /demandes.""";
+            Compte relié avec succès. Vous pouvez maintenant déposer une demande de crédit : \
+            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes.""";
 
-    static final String LINK_USAGE = "Envoyez /lier suivi du code affiche dans votre espace client, par exemple : /lier ABCD2345";
+    static final String LINK_USAGE = "Envoyez /lier suivi du code affiché dans votre espace client, par exemple : /lier ABCD2345";
 
-    static final String PRIVATE_ONLY = "Pour votre securite, je ne reponds qu'en conversation privee.";
+    static final String PRIVATE_ONLY = "Pour votre sécurité, je ne réponds qu'en conversation privée.";
 
-    static final String UNAVAILABLE = "Le service est momentanement indisponible. Reessayez dans quelques instants.";
+    static final String UNAVAILABLE = "Le service est momentanément indisponible. Réessayez dans quelques instants.";
 
     /** Message Telegram tel que lu par le code du bot (jamais par le LLM). */
     public record Incoming(long chatId, long messageId, String chatType, String text) {
@@ -160,9 +160,9 @@ public class TelegramUpdateHandler {
                 agent.forget(chatId);       // rien d'une conversation precedente ne passe au client relie
                 yield LINKED;
             }
-            case LinkOutcome.Rejected r -> "Liaison refusee : " + orDefault(r.reason(),
-                    "code invalide ou expire. Generez un nouveau code depuis votre espace client.");
-            case LinkOutcome.TooManyAttempts t -> orDefault(t.reason(), "Trop d'essais : reessayez dans quelques minutes.");
+            case LinkOutcome.Rejected r -> "Liaison refusée : " + orDefault(r.reason(),
+                    "code invalide ou expiré. Générez un nouveau code depuis votre espace client.");
+            case LinkOutcome.TooManyAttempts t -> orDefault(t.reason(), "Trop d'essais : réessayez dans quelques minutes.");
         };
     }
 

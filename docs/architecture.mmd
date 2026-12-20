@@ -1,0 +1,59 @@
+flowchart TB
+    subgraph USERS[" "]
+        direction LR
+        CW(["Client · navigateur"])
+        CO(["Conseiller · navigateur"])
+        CT(["Client · Telegram"])
+    end
+
+    subgraph FRONT["Entrées"]
+        direction LR
+        ANG["<b>Angular 4200</b><br/>OIDC code + PKCE<br/>intercepteur Bearer, guards par rôle"]
+        BOT["<b>ebank-chatbot-service 8083</b><br/>bot Telegram : liaison et routage par le code<br/>agent client LLM + client MCP<br/>chatId injecté (ToolContext), jamais par le LLM"]
+    end
+
+    KC["<b>Keycloak 8080</b> · realm ebank<br/>rôles CLIENT · CONSEILLER · SERVICE<br/>ebank-angular (PKCE)<br/>ebank-chatbot, ebank-service (client credentials)"]
+
+    GW["<b>gateway-service 8888</b><br/>vérifie le JWT · routes Eureka /service/**"]
+
+    subgraph SERVICES["Microservices (resource servers JWT, @PreAuthorize)"]
+        direction LR
+        CR["<b>credit-service 8084</b><br/>REST /api/credits : dépôt, décision, stats<br/>serveur MCP : preparer → confirmer,<br/>annuler, consulterMesDemandes<br/>H2 : demandes, brouillons, liaisons"]
+        EB["<b>ebank-service 8082</b><br/>comptes et opérations"]
+        CUS["<b>customer-service 8081</b><br/>clients"]
+        AN["<b>analytics-service 8085</b><br/>Kafka Streams, fenêtres 1 min<br/>REST + SSE"]
+    end
+
+    K[["<b>Kafka 9092</b> (KRaft)<br/>topic ebank.operations"]]
+    INF["discovery-service 8761 · config-service 9999"]
+
+    CW == "① dépôt web" ==> ANG
+    CO --> ANG
+    CT == "② /lier CODE, dépôt, /demandes" ==> BOT
+
+    ANG -. "connexion" .-> KC
+    BOT -. "client credentials" .-> KC
+
+    ANG == "JWT" ==> GW
+    GW == "canal ANGULAR" ==> CR
+    GW --> EB
+    GW --> CUS
+    GW --> AN
+    BOT == "MCP / SSE · SERVICE + azp ebank-chatbot<br/>canal TELEGRAM" ==> CR
+
+    EB -- "Feign" --> CUS
+    EB == "OperationEvent après commit" ==> K
+    K ==> AN
+    AN -. "SSE : tableau de bord en direct" .-> GW
+
+    classDef idp fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef svc fill:#ecfdf5,stroke:#059669,color:#064e3b
+    classDef bus fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef infra fill:#f1f5f9,stroke:#94a3b8,color:#334155
+    class KC idp
+    class CR,EB,CUS,AN,GW svc
+    class K bus
+    class ANG,BOT ui
+    class INF infra
+    style USERS fill:none,stroke:none

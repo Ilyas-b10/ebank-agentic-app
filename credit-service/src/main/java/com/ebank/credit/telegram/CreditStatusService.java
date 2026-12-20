@@ -30,7 +30,7 @@ public class CreditStatusService {
     @Transactional(readOnly = true)
     public List<CreditRequest> requestsOfChat(Long chatId) {
         Long clientId = links.clientIdOfChat(chatId).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "Compte Telegram non relie : le client doit d'abord lier son compte depuis son espace client EBank"));
+                "Compte Telegram non relié : le client doit d'abord lier son compte depuis son espace client EBank"));
         return requests.findByClient(clientId);
     }
 

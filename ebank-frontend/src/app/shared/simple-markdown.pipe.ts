@@ -53,7 +53,7 @@ export class SimpleMarkdownPipe implements PipeTransform {
           '<div class="table-responsive"><table class="table table-sm md-table"><thead><tr>' +
             head.map((h) => `<th>${h}</th>`).join('') +
             '</tr></thead><tbody>' +
-            rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('') +
+            rows.map((r) => '<tr>' + r.map((c) => (isNumeric(c) ? `<td class="md-num">${c}</td>` : `<td>${c}</td>`)).join('') + '</tr>').join('') +
             '</tbody></table></div>',
         );
         continue;
@@ -82,4 +82,9 @@ export class SimpleMarkdownPipe implements PipeTransform {
     closeList();
     return html.join('');
   }
+}
+
+/** Montant ou nombre (« 14 280,00 », « 24500.00 MAD », « -300 ») : jamais coupe au milieu des chiffres. */
+function isNumeric(cell: string): boolean {
+  return /^[-+−]?\d[\d\s\u00a0\u202f.,]*(\s?(MAD|EUR|USD|%))?$/.test(cell.replace(/<[^>]+>/g, '').trim());
 }

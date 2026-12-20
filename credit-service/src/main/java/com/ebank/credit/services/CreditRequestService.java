@@ -54,19 +54,19 @@ public class CreditRequestService {
             throw badRequest("Le montant est obligatoire");
         }
         if (amount.signum() <= 0) {
-            throw badRequest("Le montant doit etre strictement positif");
+            throw badRequest("Le montant doit être strictement positif");
         }
         if (amount.stripTrailingZeros().scale() > 2) {
-            throw badRequest("Le montant ne peut pas avoir plus de 2 decimales");
+            throw badRequest("Le montant ne peut pas avoir plus de 2 décimales");
         }
         if (amount.compareTo(rules.amount().max()) > 0) {
-            throw badRequest("Le montant ne peut pas depasser " + rules.amount().max().toPlainString());
+            throw badRequest("Le montant ne peut pas dépasser " + rules.amount().max().toPlainString());
         }
         if (durationMonths == null) {
-            throw badRequest("La duree est obligatoire");
+            throw badRequest("La durée est obligatoire");
         }
         if (durationMonths < rules.duration().min() || durationMonths > rules.duration().max()) {
-            throw badRequest("La duree doit etre comprise entre " + rules.duration().min()
+            throw badRequest("La durée doit être comprise entre " + rules.duration().min()
                     + " et " + rules.duration().max() + " mois");
         }
     }
@@ -124,7 +124,7 @@ public class CreditRequestService {
     @Transactional
     public CreditRequest decide(Long id, Decision decision, String reason) {
         if (decision == null) {
-            throw badRequest("La decision est obligatoire (ACCEPTER ou REFUSER)");
+            throw badRequest("La décision est obligatoire (ACCEPTER ou REFUSER)");
         }
         String cleanReason = reason == null ? null : reason.trim();
         if (cleanReason != null && cleanReason.isEmpty()) {
@@ -134,12 +134,12 @@ public class CreditRequestService {
             throw badRequest("Le motif est obligatoire pour un refus");
         }
         if (cleanReason != null && cleanReason.length() > MAX_REASON_LENGTH) {
-            throw badRequest("Le motif ne peut pas depasser " + MAX_REASON_LENGTH + " caracteres");
+            throw badRequest("Le motif ne peut pas dépasser " + MAX_REASON_LENGTH + " caractères");
         }
         CreditRequest request = get(id);
         if (request.getStatus() != CreditStatus.EN_ATTENTE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La demande " + request.getReference() + " a deja ete traitee (" + request.getStatus() + ")");
+                    "La demande " + request.getReference() + " a déjà été traitée (" + request.getStatus() + ")");
         }
         request.decide(decision == Decision.ACCEPTER ? CreditStatus.ACCEPTEE : CreditStatus.REFUSEE,
                 cleanReason, clock.instant());
@@ -176,7 +176,7 @@ public class CreditRequestService {
 
     private Period period(LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
-            throw badRequest("La date de debut doit preceder la date de fin");
+            throw badRequest("La date de début doit précéder la date de fin");
         }
         ZoneId zone = clock.getZone();
         return new Period(from == null ? null : from.atStartOfDay(zone).toInstant(),
