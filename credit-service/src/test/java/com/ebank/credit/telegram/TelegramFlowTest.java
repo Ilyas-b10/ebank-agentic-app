@@ -228,6 +228,29 @@ class TelegramFlowTest {
         assertThat(requests.count()).isZero();
     }
 
+    @Test
+    void pendingDraftIsVisibleUntilConfirmedExpiredOrCancelled() {
+        assertThat(drafts.pending(CHAT)).isEmpty();                                       // chat non relie
+        linkClient1();
+        assertThat(drafts.pending(CHAT)).isEmpty();
+
+        drafts.prepare(CHAT, 10L, new BigDecimal("80000"), 60);
+        assertThat(drafts.pending(CHAT)).hasValueSatisfying(d -> {
+            assertThat(d.getAmount()).isEqualByComparingTo("80000");
+            assertThat(d.getSourceMessageId()).isEqualTo(10L);
+        });
+        drafts.confirm(CHAT, 11L);
+        assertThat(drafts.pending(CHAT)).isEmpty();                                       // confirme
+
+        drafts.prepare(CHAT, 20L, new BigDecimal("30000"), 24);
+        clock.advance(Duration.ofMinutes(15));
+        assertThat(drafts.pending(CHAT)).isEmpty();                                       // expire
+
+        drafts.prepare(CHAT, 30L, new BigDecimal("30000"), 24);
+        drafts.cancel(CHAT);
+        assertThat(drafts.pending(CHAT)).isEmpty();                                       // annule
+    }
+
     private void linkClient1() {
         links.link(CHAT, links.generateCode(1L).code());
     }

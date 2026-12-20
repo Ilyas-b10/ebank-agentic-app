@@ -4,10 +4,12 @@ import com.ebank.chatbot.agents.ClientMessagingAgent;
 import com.ebank.chatbot.credit.CreditServiceClient;
 import com.ebank.chatbot.credit.CreditServiceClient.CreditServiceUnavailableException;
 import com.ebank.chatbot.credit.CreditServiceClient.LinkOutcome;
+import com.ebank.chatbot.credit.CreditServiceClient.PendingDraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,7 +19,10 @@ import java.util.regex.Pattern;
  *   <li>conversations de groupe refusees (un groupe ne doit pas pouvoir agir au nom d'un client) ;</li>
  *   <li>/start et /lier CODE traites sans LLM ;</li>
  *   <li>chat non relie : invitation a lier le compte, sans LLM ni outil, donc sans aucune donnee bancaire ;</li>
- *   <li>chat relie : agent client, qui ne voit que les donnees de ce client (chatId injecte via ToolContext).</li>
+ *   <li>chat relie, brouillon en attente et reponse claire « oui » / « non » : le code appelle directement l'outil MCP
+ *       de confirmation ou d'annulation (sans LLM) ; credit-service exige toujours un message posterieur au brouillon ;</li>
+ *   <li>chat relie, autre message : agent client (chatId injecte via ToolContext). Si ce message a produit un brouillon,
+ *       le recapitulatif et la question de confirmation envoyes sont des textes fixes ; une reponse hors perimetre aussi.</li>
  * </ul>
  */
 @Component
@@ -81,11 +86,41 @@ public class TelegramUpdateHandler {
             if (!creditService.isLinked(in.chatId())) {
                 return NOT_LINKED;
             }
-            return agent.reply(text, in.chatId(), in.messageId());
+            return linkedReply(in.chatId(), in.messageId(), text);
         } catch (CreditServiceUnavailableException e) {
             log.warn("credit-service indisponible pour le chat {} : {}", in.chatId(), e.getMessage());
             return UNAVAILABLE;
         }
+    }
+
+    private String linkedReply(long chatId, long messageId, String text) {
+        Optional<PendingDraft> pending = creditService.pendingDraft(chatId);
+        if (pending.isPresent()) {
+            ConfirmationIntent intent = ConfirmationIntent.of(text);
+            if (intent == ConfirmationIntent.YES) {
+                String reply = TelegramReplies.confirmed(agent.confirmDraft(chatId, messageId), pending.get());
+                agent.remember(chatId, text, reply);
+                return reply;
+            }
+            if (intent == ConfirmationIntent.NO) {
+                String result = agent.cancelDraft(chatId, messageId);
+                String reply = result.startsWith("REFUS") ? TelegramReplies.refused(result) : TelegramReplies.CANCELLED;
+                agent.remember(chatId, text, reply);
+                return reply;
+            }
+        }
+
+        String reply = agent.reply(text, chatId, messageId);
+        Optional<PendingDraft> draftOfThisMessage = creditService.pendingDraft(chatId)
+                .filter(d -> d.sourceMessageId() == messageId);
+        String fixed = draftOfThisMessage.map(TelegramReplies::recap)
+                .orElse(reply != null && reply.contains(ClientMessagingAgent.OUT_OF_SCOPE_MARKER)
+                        ? TelegramReplies.OUT_OF_SCOPE : null);
+        if (fixed != null) {
+            agent.replaceLastReply(chatId, fixed);
+            return fixed;
+        }
+        return reply;
     }
 
     private String link(long chatId, String code) {

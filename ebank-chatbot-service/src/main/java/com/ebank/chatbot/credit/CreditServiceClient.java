@@ -33,6 +33,10 @@ public class CreditServiceClient {
         record TooManyAttempts(String reason) implements LinkOutcome { }
     }
 
+    /** Brouillon en attente de confirmation (sourceMessageId : message_id Telegram qui l'a produit). */
+    public record PendingDraft(java.math.BigDecimal amount, int durationMonths, long sourceMessageId) {
+    }
+
     /** credit-service injoignable ou reponse inattendue : le bot ne doit alors rien supposer. */
     public static class CreditServiceUnavailableException extends RuntimeException {
         public CreditServiceUnavailableException(String message, Throwable cause) {
@@ -68,6 +72,26 @@ public class CreditServiceClient {
             throw e;
         } catch (Exception e) {
             throw new CreditServiceUnavailableException("Etat de liaison indisponible", e);
+        }
+    }
+
+    /** Brouillon en attente pour ce chat, vide s'il n'y en a pas (ou si le chat n'est pas relie). */
+    public java.util.Optional<PendingDraft> pendingDraft(long chatId) {
+        try {
+            JsonNode body = restClient.get()
+                    .uri(uri("/api/telegram/drafts/" + chatId))
+                    .headers(h -> h.setBearerAuth(token()))
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (body == null || !body.path("pending").asBoolean(false)) {
+                return java.util.Optional.empty();
+            }
+            return java.util.Optional.of(new PendingDraft(body.path("amount").decimalValue(),
+                    body.path("durationMonths").asInt(), body.path("sourceMessageId").asLong()));
+        } catch (CreditServiceUnavailableException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CreditServiceUnavailableException("Brouillon indisponible", e);
         }
     }
 

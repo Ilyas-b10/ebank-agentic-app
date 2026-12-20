@@ -4,6 +4,8 @@ import com.ebank.credit.dto.TelegramDtos.ChatLinkStatusDto;
 import com.ebank.credit.dto.TelegramDtos.LinkChatRequest;
 import com.ebank.credit.dto.TelegramDtos.LinkCodeDto;
 import com.ebank.credit.dto.TelegramDtos.LinkStatusDto;
+import com.ebank.credit.dto.TelegramDtos.PendingDraftDto;
+import com.ebank.credit.telegram.CreditDraftService;
 import com.ebank.credit.security.CurrentClientResolver;
 import com.ebank.credit.telegram.TelegramLink;
 import com.ebank.credit.telegram.TelegramLinkService;
@@ -31,10 +33,13 @@ public class TelegramLinkController {
 
     private final TelegramLinkService service;
     private final CurrentClientResolver clientResolver;
+    private final CreditDraftService drafts;
 
-    public TelegramLinkController(TelegramLinkService service, CurrentClientResolver clientResolver) {
+    public TelegramLinkController(TelegramLinkService service, CurrentClientResolver clientResolver,
+                                  CreditDraftService drafts) {
         this.service = service;
         this.clientResolver = clientResolver;
+        this.drafts = drafts;
     }
 
     @PostMapping("/link-code")
@@ -68,6 +73,15 @@ public class TelegramLinkController {
         }
         TelegramLink link = service.link(body.chatId(), body.code());
         return new ChatLinkStatusDto(link != null);
+    }
+
+    /** Bot : brouillon en attente du chat (le « oui » / « non » du client est alors traite par le code du bot). */
+    @GetMapping("/drafts/{chatId}")
+    @PreAuthorize("@chatbotAccess.isChatbot(authentication)")
+    public PendingDraftDto pendingDraft(@PathVariable Long chatId) {
+        return drafts.pending(chatId)
+                .map(d -> new PendingDraftDto(true, d.getAmount(), d.getDurationMonths(), d.getSourceMessageId(), d.getExpiresAt()))
+                .orElse(PendingDraftDto.none());
     }
 
     @GetMapping("/links/{chatId}")

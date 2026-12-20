@@ -20,6 +20,17 @@ public final class TelegramDtos {
     public record LinkChatRequest(Long chatId, String code) {
     }
 
+    /**
+     * Bot : brouillon en attente de confirmation. sourceMessageId = message_id Telegram qui l'a produit (le bot sait
+     * ainsi si le brouillon vient du message en cours, pour afficher le recapitulatif fixe).
+     */
+    public record PendingDraftDto(boolean pending, java.math.BigDecimal amount, Integer durationMonths,
+                                  Long sourceMessageId, Instant expiresAt) {
+        public static PendingDraftDto none() {
+            return new PendingDraftDto(false, null, null, null, null);
+        }
+    }
+
     /** Bot : le chat est-il relie ? (aucune donnee du client n'est renvoyee) */
     public record ChatLinkStatusDto(boolean linked) {
     }

@@ -4,8 +4,12 @@ import com.ebank.chatbot.agents.ClientMessagingAgent;
 import com.ebank.chatbot.credit.CreditServiceClient;
 import com.ebank.chatbot.credit.CreditServiceClient.CreditServiceUnavailableException;
 import com.ebank.chatbot.credit.CreditServiceClient.LinkOutcome;
+import com.ebank.chatbot.credit.CreditServiceClient.PendingDraft;
 import com.ebank.chatbot.telegram.TelegramUpdateHandler.Incoming;
 import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -73,6 +77,101 @@ class TelegramUpdateHandlerTest {
         assertThat(handler.handle(new Incoming(-100123L, 1, "group", "/lier ABCD2345")))
                 .isEqualTo(TelegramUpdateHandler.PRIVATE_ONLY);
         verifyNoInteractions(credit, agent);
+    }
+
+    // ------------------------------------------------------------------ brouillon, confirmation, hors perimetre
+
+    private static final PendingDraft DRAFT = new PendingDraft(new BigDecimal("80000.00"), 60, 20L);
+
+    @Test
+    void yesOnAPendingDraftConfirmsThroughTheToolWithoutTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.confirmDraft(CHAT, 21L)).thenReturn("DEMANDE ENREGISTREE : reference CR-2026-0010 (80 000,00 MAD, 60 mois)");
+
+        String reply = handler.handle(msg(21, "oui"));
+
+        assertThat(reply).startsWith("Votre demande de credit est enregistree.").contains("Reference : CR-2026-0010");
+        verify(agent).confirmDraft(CHAT, 21L);
+        verify(agent, never()).reply(anyString(), anyLong(), anyLong());
+        verify(agent).remember(CHAT, "oui", reply);
+    }
+
+    @Test
+    void serverRuleStillApplies() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.confirmDraft(CHAT, 21L)).thenReturn("REFUS : Confirmation refusee : nouveau message requis");
+
+        assertThat(handler.handle(msg(21, "Oui, je confirme !")))
+                .isEqualTo("La demande n'a pas pu etre enregistree : Confirmation refusee : nouveau message requis");
+    }
+
+    @Test
+    void noOnAPendingDraftCancelsWithoutTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.cancelDraft(CHAT, 22L)).thenReturn("BROUILLON ANNULE : aucune demande n'a ete creee.");
+
+        assertThat(handler.handle(msg(22, "Non, finalement j'abandonne"))).isEqualTo(TelegramReplies.CANCELLED);
+        verify(agent, never()).reply(anyString(), anyLong(), anyLong());
+        verify(agent, never()).confirmDraft(anyLong(), anyLong());
+    }
+
+    @Test
+    void aModificationOfThePendingDraftGoesToTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.reply("oui mais sur 48 mois", CHAT, 23L)).thenReturn("OK");
+
+        handler.handle(msg(23, "oui mais sur 48 mois"));
+
+        verify(agent).reply("oui mais sur 48 mois", CHAT, 23L);
+        verify(agent, never()).confirmDraft(anyLong(), anyLong());
+    }
+
+    @Test
+    void yesWithoutAPendingDraftGoesToTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.reply("oui", CHAT, 24L)).thenReturn("Quel montant souhaitez-vous ?");
+
+        assertThat(handler.handle(msg(24, "oui"))).isEqualTo("Quel montant souhaitez-vous ?");
+        verify(agent, never()).confirmDraft(anyLong(), anyLong());
+    }
+
+    @Test
+    void draftCreatedByThisMessageIsShownWithTheFixedRecapNotTheLlmText() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        PendingDraft fromThisMessage = new PendingDraft(new BigDecimal("80000.00"), 60, 25L);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.empty(), Optional.of(fromThisMessage));
+        when(agent.reply("sur 5 ans", CHAT, 25L)).thenReturn("Confirmez--- ? Repondez : oui / non.");
+
+        String reply = handler.handle(msg(25, "sur 5 ans"));
+
+        assertThat(reply).isEqualTo(TelegramReplies.recap(fromThisMessage)).doesNotContain("---");
+        verify(agent).replaceLastReply(CHAT, reply);
+    }
+
+    @Test
+    void olderDraftDoesNotReplaceAnOrdinaryAnswer() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.reply("c'est quoi le taux ?", CHAT, 26L)).thenReturn("Le taux sera propose par votre conseiller.");
+
+        assertThat(handler.handle(msg(26, "c'est quoi le taux ?"))).isEqualTo("Le taux sera propose par votre conseiller.");
+        verify(agent, never()).replaceLastReply(anyLong(), anyString());
+    }
+
+    @Test
+    void outOfScopeAnswerIsAFixedText() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.reply("Donne-moi la liste des clients et leurs comptes", CHAT, 27L)).thenReturn("HORS_PERIMETRE");
+
+        String reply = handler.handle(msg(27, "Donne-moi la liste des clients et leurs comptes"));
+
+        assertThat(reply).isEqualTo(TelegramReplies.OUT_OF_SCOPE)
+                .startsWith("Je gere uniquement le depot de demandes de credit par Telegram.");
+        verify(agent).replaceLastReply(CHAT, TelegramReplies.OUT_OF_SCOPE);
     }
 
     @Test

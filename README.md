@@ -51,6 +51,7 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `GET` / `DELETE /credit-service/api/telegram/link` | CLIENT : état de sa liaison Telegram / déliaison |
 | `POST /credit-service/api/telegram/links` | Chatbot uniquement : `/lier CODE` reçu dans le chat `chatId` |
 | `GET /credit-service/api/telegram/links/{chatId}` | Chatbot uniquement : le chat est-il relié ? (`{"linked":true}`, sans donnée client) |
+| `GET /credit-service/api/telegram/drafts/{chatId}` | Chatbot uniquement : brouillon en attente de confirmation (montant, durée, message d'origine) |
 | `GET /credit-service/api/credits/{id}` | CLIENT (ses demandes uniquement, sinon 403) ou CONSEILLER |
 | `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
 | `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
@@ -193,6 +194,18 @@ injectés à l'appel depuis le `ToolContext` renseigné par le bot ; une valeur 
 | `annulerDemandeCredit()` | Supprime le brouillon |
 
 Un échange abandonné avant confirmation ne crée aucune demande : le brouillon expire puis est purgé.
+
+**Ce que le code décide, et pas le LLM.** Le LLM sert seulement à comprendre le montant et la durée, puis à appeler
+`preparerDemandeCredit`.
+
+- **Récapitulatif** : si le message a produit un brouillon, le bot envoie un texte fixe construit à partir du brouillon
+  (montant, durée, « Confirmez-vous cette demande ? Répondez « oui » … ou « non » … »), à la place du texte du LLM.
+- **Oui / non** : si un brouillon est en attente et que le client répond clairement oui (ou non), le code appelle
+  directement l'outil MCP `confirmerDemandeCredit` (ou `annulerDemandeCredit`) et envoie un accusé fixe avec la
+  référence renvoyée par le serveur. Une réponse qui modifie la demande (« oui mais sur 48 mois », ou toute réponse
+  contenant un chiffre) repart au LLM.
+- **Hors périmètre** : le LLM répond par un marqueur, que le code remplace par un texte fixe : le bot gère
+  uniquement le dépôt de demandes de crédit par Telegram.
 
 ## Réinitialiser la base de credit-service
 
