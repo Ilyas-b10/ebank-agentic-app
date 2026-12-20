@@ -28,7 +28,9 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | customer-service | 8081 | Clients (H2) + serveur MCP |
 | ebank-service | 8082 | Comptes et opérations (H2) + serveur MCP ; appelle customer-service via OpenFeign |
 | ebank-chatbot-service | 8083 | Agent IA (Spring AI, outils MCP, mémoire de conversation), bots |
-| gateway-service | 8888 | Point d'entrée unique, CORS pour `http://localhost:4200` |
+| gateway-service | 8888 | Point d'entrée unique, CORS pour `http://localhost:4200`, vérifie le JWT |
+| credit-service | 8084 | Demandes de crédit (H2 fichier) : dépôt, décision du conseiller, statistiques |
+| Keycloak (docker) | 8080 | Identité OIDC : realm `ebank`, rôles CLIENT / CONSEILLER / SERVICE |
 | ebank-frontend | 4200 | Angular 22 (standalone, signals, Bootstrap 5.3, Chart.js) |
 
 ### Routes via la gateway
@@ -41,6 +43,46 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `POST /ebank-service/api/accounts` | Création : 400 si le client n'existe pas, 503 si customer-service est indisponible |
 | `GET /ebank-chatbot-service/api/chat?query=&conversationId=` | Réponse complète (JSON) |
 | `GET /ebank-chatbot-service/api/chat/stream?query=&conversationId=` | Réponse en streaming (`text/plain`, chunked) |
+| `GET /customer-service/api/customers/me` | CLIENT : le client relié au compte Keycloak |
+| `POST /credit-service/api/credits` | CLIENT : dépôt `{"amount":50000,"durationMonths":60}` (201, référence CR-AAAA-NNNN) |
+| `GET /credit-service/api/credits/me` | CLIENT : ses propres demandes |
+| `GET /credit-service/api/credits/{id}` | CLIENT (ses demandes uniquement, sinon 403) ou CONSEILLER |
+| `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
+| `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
+| `GET /credit-service/api/credits/stats?from=&to=` | CONSEILLER : en attente, acceptées, refusées, délai moyen dépôt → décision |
+
+## Sécurité (Keycloak, OAuth2 / JWT)
+
+Keycloak tourne dans `docker-compose.yml` ; le realm `ebank` est importé automatiquement depuis
+`keycloak/realm-ebank.json` (versionné) au premier démarrage.
+
+| Compte de démo | Mot de passe (démo) | Rôle | Client relié (customer-service) |
+|---|---|---|---|
+| `client1` | `Client1-demo` | CLIENT | Mohamed (id 1) |
+| `client2` | `Client2-demo` | CLIENT | Hassan (id 2) |
+| `conseiller1` | `Conseiller1-demo` | CONSEILLER | — |
+
+Clients Keycloak :
+
+| Client | Type | Usage |
+|---|---|---|
+| `ebank-angular` | public, code + PKCE (S256) | Connexion du frontend |
+| `ebank-demo-cli` | public, password grant | **Démo uniquement** : obtenir un jeton en curl |
+| `ebank-chatbot` | confidentiel, client credentials (rôle SERVICE) | Appels MCP du chatbot |
+| `ebank-service` | confidentiel, client credentials (rôle SERVICE) | Feign ebank-service → customer-service hors requête utilisateur |
+
+- **Liaison compte ↔ client** : champ `keycloakUsername` de `Customer` (customer-service). credit-service retrouve le
+  client du jeton via `GET /api/customers/me`, appelé avec le jeton de l'utilisateur. L'identité ne vient jamais du corps
+  de la requête : un `clientId` envoyé par l'appelant est ignoré.
+- **Droits** : la gateway exige un JWT valide ; chaque service applique les rôles (`@PreAuthorize`). Un client ne voit que
+  ses demandes ; seul le conseiller voit tout, décide et consulte les statistiques. Les serveurs MCP (`/sse`, `/mcp/**`)
+  sont réservés au rôle SERVICE.
+- **Appels internes** :
+  - *Feign* (ebank-service → customer-service) : propage le jeton de l'appelant ; sans jeton dans le thread courant
+    (outil MCP exécuté ailleurs), utilise le jeton client credentials d'`ebank-service`.
+  - *MCP* (chatbot → customer-service / ebank-service) : client credentials `ebank-chatbot`. La connexion SSE est ouverte au
+    démarrage et partagée (elle n'appartient à aucun utilisateur), et les bots Telegram/Discord n'ont pas de jeton
+    utilisateur. Le transport MCP WebFlux ajoute un jeton valide, renouvelé à expiration, à chaque requête.
 
 ## Variables d'environnement
 
@@ -49,6 +91,13 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `OPENAI_API_KEY` | oui (chatbot) | Clé de l'API Groq (compatible OpenAI) |
 | `TELEGRAM_BOT_TOKEN` | non | Le bot Telegram démarre seulement si elle est définie et non vide |
 | `DISCORD_BOT_TOKEN` | non | Le bot Discord démarre seulement si elle est définie et non vide (activer *Message Content Intent*) |
+| `KEYCLOAK_ADMIN_PASSWORD` | oui (docker compose) | Mot de passe de la console d'administration Keycloak |
+| `EBANK_CHATBOT_CLIENT_SECRET` | oui (Keycloak + chatbot) | Secret du client confidentiel `ebank-chatbot` |
+| `EBANK_SERVICE_CLIENT_SECRET` | oui (Keycloak + ebank-service) | Secret du client confidentiel `ebank-service` |
+| `KEYCLOAK_ISSUER_URI` | non | Par défaut `http://localhost:8080/realms/ebank` |
+
+Copier `.env.example` en `.env` (non versionné) et choisir des valeurs : `docker compose` le lit automatiquement,
+et les services Spring lisent les mêmes variables dans l'environnement du shell qui les lance.
 
 Aucun secret n'est stocké dans le dépôt. `TELEGRAM_BOT_ENABLED` / `DISCORD_BOT_ENABLED` ne sont plus utilisées.
 
@@ -58,6 +107,9 @@ Exemple (PowerShell) :
 $env:OPENAI_API_KEY = "gsk_..."
 $env:TELEGRAM_BOT_TOKEN = "123456:ABC..."   # optionnel
 $env:DISCORD_BOT_TOKEN = "MTI..."           # optionnel
+# mêmes valeurs que dans .env
+$env:EBANK_CHATBOT_CLIENT_SECRET = "..."
+$env:EBANK_SERVICE_CLIENT_SECRET = "..."
 ```
 
 ## Ordre de démarrage
@@ -66,12 +118,16 @@ $env:DISCORD_BOT_TOKEN = "MTI..."           # optionnel
 mvn -DskipTests install          # une fois, depuis la racine
 ```
 
+0. `docker compose up -d` (Keycloak) : attendre http://localhost:8080/realms/ebank
 1. `discovery-service` : attendre http://localhost:8761
 2. `config-service`
 3. `customer-service`
 4. `ebank-service`
 5. `ebank-chatbot-service` (après 3 et 4 : le client MCP s'y connecte au démarrage)
 6. `gateway-service`
+7. `credit-service` (à tout moment après 1 et 2)
+
+Le chatbot obtient son jeton client credentials au démarrage : Keycloak doit être prêt avant lui.
 
 Chaque service se lance avec `mvn spring-boot:run` dans son dossier, ou depuis IntelliJ.
 
@@ -92,10 +148,21 @@ localStorage). Thème clair / sombre, squelettes de chargement, spinner global (
 
 ## Tests rapides
 
+Tous les appels exigent un jeton. Avec `ebank-demo-cli` (démo uniquement) et `jq` :
+
 ```bash
-curl http://localhost:8888/customer-service/api/customers
-curl http://localhost:8888/ebank-service/api/accounts
-curl -X POST http://localhost:8888/ebank-service/api/accounts -H "Content-Type: application/json" \
-     -d '{"balance":100,"type":"CURRENT_ACCOUNT","customerId":999}'      # -> 400
-curl -N "http://localhost:8888/ebank-chatbot-service/api/chat/stream?query=Liste%20des%20clients&conversationId=demo"
+KC=http://localhost:8080/realms/ebank/protocol/openid-connect/token
+token() { curl -s -d grant_type=password -d client_id=ebank-demo-cli -d username=$1 -d password=$2 $KC | jq -r .access_token; }
+CONSEILLER=$(token conseiller1 Conseiller1-demo)
+CLIENT1=$(token client1 Client1-demo)
+
+curl http://localhost:8888/customer-service/api/customers                                   # -> 401 (sans jeton)
+curl -H "Authorization: Bearer $CONSEILLER" http://localhost:8888/customer-service/api/customers
+curl -H "Authorization: Bearer $CONSEILLER" http://localhost:8888/ebank-service/api/accounts
+curl -X POST http://localhost:8888/ebank-service/api/accounts -H "Authorization: Bearer $CONSEILLER" \
+     -H "Content-Type: application/json" -d '{"balance":100,"type":"CURRENT_ACCOUNT","customerId":999}'   # -> 400
+curl -N -H "Authorization: Bearer $CONSEILLER" \
+     "http://localhost:8888/ebank-chatbot-service/api/chat/stream?query=Liste%20des%20clients&conversationId=demo"
+curl -H "Authorization: Bearer $CLIENT1" http://localhost:8888/credit-service/api/credits/me
+curl -H "Authorization: Bearer $CLIENT1" http://localhost:8888/credit-service/api/credits/stats      # -> 403
 ```

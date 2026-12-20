@@ -133,6 +133,16 @@ class CreditRequestServiceTest {
     }
 
     @Test
+    void clientCanOnlyReadOwnRequest() {
+        Long id = service.submit(7L, new BigDecimal("1000"), 12, Channel.ANGULAR).getId();
+
+        assertThat(service.getForClient(id, 7L).getClientId()).isEqualTo(7L);
+        assertThatThrownBy(() -> service.getForClient(id, 8L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
     void myRequestsOnlyReturnsOwnRequests() {
         service.submit(7L, new BigDecimal("1000"), 12, Channel.ANGULAR);
         service.submit(8L, new BigDecimal("2000"), 12, Channel.TELEGRAM);

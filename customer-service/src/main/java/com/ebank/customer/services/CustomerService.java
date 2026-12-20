@@ -30,6 +30,14 @@ public class CustomerService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
     }
 
+    /** Client relie a un compte Keycloak ; 404 si aucun client n'est relie a ce compte. */
+    @Transactional(readOnly = true)
+    public Customer getByKeycloakUsername(String username) {
+        return customerRepository.findByKeycloakUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Aucun client n'est relie au compte " + username));
+    }
+
     @Transactional(readOnly = true)
     public List<Customer> searchByName(String name) {
         return customerRepository.findByNameContainingIgnoreCase(name);

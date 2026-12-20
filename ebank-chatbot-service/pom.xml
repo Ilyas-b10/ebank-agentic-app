@@ -41,7 +41,18 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-mcp-client</artifactId>
+            <!-- Transport SSE WebFlux : le WebClient ajoute un jeton client credentials frais a chaque requete MCP -->
+            <artifactId>spring-ai-starter-mcp-client-webflux</artifactId>
+        </dependency>
+        <!-- Resource server JWT (Keycloak) pour /api/chat + client OAuth2 (client credentials vers les serveurs MCP) -->
+        <dependency>
+            <groupId>com.ebank</groupId>
+            <artifactId>ebank-security</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
         <dependency>
             <groupId>net.dv8tion</groupId>

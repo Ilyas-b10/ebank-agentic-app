@@ -12,4 +12,9 @@ export class CustomerService {
   getCustomers(): Observable<Customer[]> {
     return this.http.get<Customer[]>(this.baseUrl);
   }
+
+  /** Client relie au compte connecte (role CLIENT). */
+  getMe(): Observable<Customer> {
+    return this.http.get<Customer>(environment.gatewayUrl + environment.api.me);
+  }
 }

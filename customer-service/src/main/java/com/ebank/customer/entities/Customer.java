@@ -1,5 +1,6 @@
 package com.ebank.customer.entities;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -13,6 +14,10 @@ public class Customer {
     private Long id;
     private String name;
     private String email;
+
+    /** Compte Keycloak relie a ce client (ex. client1). Facultatif et unique. */
+    @Column(unique = true)
+    private String keycloakUsername;
 
     public Customer() {
     }
@@ -45,5 +50,13 @@ public class Customer {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getKeycloakUsername() {
+        return keycloakUsername;
+    }
+
+    public void setKeycloakUsername(String keycloakUsername) {
+        this.keycloakUsername = keycloakUsername;
     }
 }

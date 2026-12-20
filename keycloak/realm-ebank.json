@@ -1,0 +1,121 @@
+{
+  "realm": "ebank",
+  "displayName": "EBank",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      { "name": "CLIENT", "description": "Client de la banque : depose et suit ses propres demandes" },
+      { "name": "CONSEILLER", "description": "Conseiller : voit toutes les demandes, decide, consulte les statistiques" },
+      { "name": "SERVICE", "description": "Role technique des comptes de service (appels internes, MCP). Jamais attribue a une personne." }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-angular",
+      "name": "EBank Angular",
+      "description": "Frontend Angular : client public, code + PKCE (S256)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    },
+    {
+      "clientId": "ebank-demo-cli",
+      "name": "EBank demo CLI",
+      "description": "DEMO UNIQUEMENT : obtention de jetons en curl (password grant) pour les tests et les scenarios du README",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "ebank-chatbot",
+      "name": "EBank chatbot (compte de service)",
+      "description": "Client confidentiel : le chatbot appelle les serveurs MCP en client credentials",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${EBANK_CHATBOT_CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "ebank-service",
+      "name": "ebank-service (compte de service)",
+      "description": "Client confidentiel : ebank-service appelle customer-service hors requete utilisateur",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${EBANK_SERVICE_CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "client1",
+      "enabled": true,
+      "email": "client1@ebank.local",
+      "emailVerified": true,
+      "firstName": "Mohamed",
+      "lastName": "Client1",
+      "credentials": [{ "type": "password", "value": "Client1-demo", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "client2",
+      "enabled": true,
+      "email": "client2@ebank.local",
+      "emailVerified": true,
+      "firstName": "Hassan",
+      "lastName": "Client2",
+      "credentials": [{ "type": "password", "value": "Client2-demo", "temporary": false }],
+      "realmRoles": ["CLIENT"]
+    },
+    {
+      "username": "conseiller1",
+      "enabled": true,
+      "email": "conseiller1@ebank.local",
+      "emailVerified": true,
+      "firstName": "Salma",
+      "lastName": "Conseiller1",
+      "credentials": [{ "type": "password", "value": "Conseiller1-demo", "temporary": false }],
+      "realmRoles": ["CONSEILLER"]
+    },
+    {
+      "username": "service-account-ebank-chatbot",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-chatbot",
+      "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "service-account-ebank-service",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-service",
+      "realmRoles": ["SERVICE"]
+    }
+  ]
+}

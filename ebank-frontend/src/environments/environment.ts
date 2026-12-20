@@ -5,8 +5,14 @@
 export const environment = {
   production: false,
   gatewayUrl: 'http://localhost:8888',
+  /** Keycloak (docker-compose) : realm ebank, client public ebank-angular (code + PKCE). */
+  auth: {
+    authority: 'http://localhost:8080/realms/ebank',
+    clientId: 'ebank-angular',
+  },
   api: {
     customers: '/customer-service/api/customers',
+    me: '/customer-service/api/customers/me',
     accounts: '/ebank-service/api/accounts',
     chatStream: '/ebank-chatbot-service/api/chat/stream',
   },

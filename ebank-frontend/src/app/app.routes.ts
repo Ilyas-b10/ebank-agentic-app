@@ -1,30 +1,53 @@
 import { Routes } from '@angular/router';
+import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
+import { homeGuard, roleGuard } from './core/auth/auth.guards';
 
+/**
+ * Toutes les pages exigent une connexion (autoLoginPartialRoutesGuard redirige vers Keycloak, puis revient
+ * sur la page demandee). Les pages existantes sont reservees au conseiller ; le client a son espace.
+ */
 export const routes: Routes = [
   {
     path: '',
     title: 'Tableau de bord · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, homeGuard],
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
     path: 'customers',
     title: 'Clients · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
     loadComponent: () => import('./pages/customers/customers').then((m) => m.Customers),
   },
   {
     path: 'accounts',
     title: 'Comptes · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
     loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
   },
   {
     path: 'accounts/:id',
     title: 'Détail du compte · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
     loadComponent: () => import('./pages/account-detail/account-detail').then((m) => m.AccountDetail),
   },
   {
     path: 'bot',
     title: 'Assistant IA · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
     loadComponent: () => import('./pages/bot/bot').then((m) => m.Bot),
+  },
+  {
+    path: 'mon-espace',
+    title: 'Mon espace · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/client-home/client-home').then((m) => m.ClientHome),
+  },
+  {
+    path: 'acces-refuse',
+    title: 'Accès refusé · EBank',
+    canActivate: [autoLoginPartialRoutesGuard],
+    loadComponent: () => import('./pages/access-denied/access-denied').then((m) => m.AccessDenied),
   },
   { path: '**', redirectTo: '' },
 ];

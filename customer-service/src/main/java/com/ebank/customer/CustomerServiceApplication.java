@@ -17,8 +17,13 @@ public class CustomerServiceApplication {
     @Bean
     CommandLineRunner start(CustomerRepository customerRepository) {
         return args -> {
-            customerRepository.save(new Customer(null, "Mohamed", "mohamed@gmail.com"));
-            customerRepository.save(new Customer(null, "Hassan", "hassan@gmail.com"));
+            // Mohamed (id 1) et Hassan (id 2) sont relies aux comptes Keycloak de demo client1 et client2
+            Customer mohamed = new Customer(null, "Mohamed", "mohamed@gmail.com");
+            mohamed.setKeycloakUsername("client1");
+            customerRepository.save(mohamed);
+            Customer hassan = new Customer(null, "Hassan", "hassan@gmail.com");
+            hassan.setKeycloakUsername("client2");
+            customerRepository.save(hassan);
             customerRepository.save(new Customer(null, "Najat", "najat@gmail.com"));
             customerRepository.save(new Customer(null, "Imane", "imane@gmail.com"));
             customerRepository.findAll().forEach(c ->

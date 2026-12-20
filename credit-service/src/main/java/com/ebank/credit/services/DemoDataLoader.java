@@ -5,7 +5,7 @@ import com.ebank.credit.enums.Channel;
 import com.ebank.credit.enums.CreditStatus;
 import com.ebank.credit.repositories.CreditRequestRepository;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +15,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** Profil dev, base vide uniquement : quelques demandes sur les deux canaux pour un tableau de bord non vide. */
+/**
+ * Donnees de demo (credit.demo.enabled=true, base vide uniquement) : deux demandes par client, sur les deux canaux.
+ * Les identifiants sont ceux des clients customer-service relies aux comptes Keycloak de demo.
+ */
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "credit.demo.enabled", havingValue = "true")
 class DemoDataLoader implements CommandLineRunner {
+
+    /** Mohamed dans customer-service, relie au compte Keycloak client1. */
+    static final long CLIENT1_ID = 1L;
+    /** Hassan dans customer-service, relie au compte Keycloak client2. */
+    static final long CLIENT2_ID = 2L;
 
     private final CreditRequestRepository repository;
     private final ReferenceGenerator referenceGenerator;
@@ -38,13 +46,13 @@ class DemoDataLoader implements CommandLineRunner {
         }
         Instant now = clock.instant();
         int year = LocalDate.ofInstant(now, clock.getZone()).getYear();
-        seed(year, 1L, "120000", 84, Channel.ANGULAR, now.minus(Duration.ofDays(6)), CreditStatus.ACCEPTEE,
+        seed(year, CLIENT1_ID, "120000", 84, Channel.ANGULAR, now.minus(Duration.ofDays(6)), CreditStatus.ACCEPTEE,
                 "Dossier complet, capacite de remboursement suffisante", Duration.ofHours(26));
-        seed(year, 1L, "35000", 36, Channel.TELEGRAM, now.minus(Duration.ofDays(2)), CreditStatus.EN_ATTENTE,
+        seed(year, CLIENT1_ID, "35000", 36, Channel.TELEGRAM, now.minus(Duration.ofDays(2)), CreditStatus.EN_ATTENTE,
                 null, null);
-        seed(year, 2L, "900000", 300, Channel.ANGULAR, now.minus(Duration.ofDays(4)), CreditStatus.REFUSEE,
+        seed(year, CLIENT2_ID, "900000", 300, Channel.ANGULAR, now.minus(Duration.ofDays(4)), CreditStatus.REFUSEE,
                 "Taux d'endettement superieur a 40 %", Duration.ofHours(50));
-        seed(year, 2L, "15000", 12, Channel.TELEGRAM, now.minus(Duration.ofHours(5)), CreditStatus.EN_ATTENTE,
+        seed(year, CLIENT2_ID, "15000", 12, Channel.TELEGRAM, now.minus(Duration.ofHours(5)), CreditStatus.EN_ATTENTE,
                 null, null);
     }
 

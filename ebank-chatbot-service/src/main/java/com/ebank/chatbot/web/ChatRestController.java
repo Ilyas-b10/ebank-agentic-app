@@ -1,6 +1,7 @@
 package com.ebank.chatbot.web;
 
 import com.ebank.chatbot.agents.EbankAiAgent;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,6 +12,8 @@ import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api/chat")
+// Assistant IA du frontend : reserve aux conseillers
+@PreAuthorize("hasRole('CONSEILLER')")
 public class ChatRestController {
 
     private static final String DEFAULT_CONVERSATION_ID = "rest-default";

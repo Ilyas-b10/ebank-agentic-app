@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: gateway-service
+  # Resource server OAuth2 : la gateway exige un JWT Keycloak valide et le transmet aux services
+  # (jwk-set-uri : aucune connexion a Keycloak au demarrage ; issuer-uri : verification du claim iss)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+          jwk-set-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}/protocol/openid-connect/certs
   cloud:
     gateway:
       # Configuration CORS globale (Angular : http://localhost:4200)

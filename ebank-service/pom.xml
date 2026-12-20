@@ -69,6 +69,27 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
         </dependency>
+        <!-- Resource server JWT (Keycloak) + conversion des roles -->
+        <dependency>
+            <groupId>com.ebank</groupId>
+            <artifactId>ebank-security</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Client OAuth2 : jeton client credentials pour Feign hors requete utilisateur -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
