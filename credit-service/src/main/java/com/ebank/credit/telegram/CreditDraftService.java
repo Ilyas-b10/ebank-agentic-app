@@ -90,6 +90,20 @@ public class CreditDraftService {
         return new Confirmation(created.getReference(), created.getAmount(), created.getDurationMonths(), false);
     }
 
+    /**
+     * Brouillon en attente de confirmation pour ce chat (ni expire, ni deja confirme) ; vide sinon, y compris si le
+     * chat n'est pas relie. Permet au bot de traiter un « oui » / « non » par le code, sans le LLM.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<CreditDraft> pending(Long chatId) {
+        if (links.clientIdOfChat(chatId).isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Instant now = clock.instant();
+        return drafts.findByChatId(chatId)
+                .filter(d -> d.getConfirmedReference() == null && !d.expiredAt(now));
+    }
+
     /** Abandon explicite : le brouillon est supprime, rien n'est cree. Renvoie false s'il n'y en avait pas. */
     @Transactional
     public boolean cancel(Long chatId) {

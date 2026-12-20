@@ -1,6 +1,8 @@
 package com.ebank.credit.web;
 
 import com.ebank.credit.security.CurrentClientResolver;
+import com.ebank.credit.telegram.CreditDraft;
+import com.ebank.credit.telegram.CreditDraftService;
 import com.ebank.credit.telegram.TelegramLink;
 import com.ebank.credit.telegram.TelegramLinkService;
 import com.ebank.security.KeycloakJwt;
@@ -49,6 +51,9 @@ class TelegramLinkControllerSecurityTest {
 
     @MockitoBean
     CurrentClientResolver resolver;
+
+    @MockitoBean
+    CreditDraftService drafts;
 
     @MockitoBean
     JwtDecoder jwtDecoder;
@@ -128,6 +133,26 @@ class TelegramLinkControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.linked").value(true))
                 .andExpect(jsonPath("$.clientId").doesNotExist());
+    }
+
+    @Test
+    void onlyTheChatbotReadsAPendingDraft() throws Exception {
+        when(drafts.pending(42L)).thenReturn(Optional.of(new CreditDraft(42L, 1L, new java.math.BigDecimal("80000.00"), 60, 10L,
+                Instant.parse("2026-03-10T09:00:00Z"), Instant.parse("2026-03-10T09:15:00Z"))));
+
+        for (var other : List.of(client1(), ebankService(), token("conseiller1", "CONSEILLER", "ebank-angular"))) {
+            mvc.perform(get("/api/telegram/drafts/42").with(other)).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/telegram/drafts/42").with(chatbot()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pending").value(true))
+                .andExpect(jsonPath("$.amount").value(80000.00))
+                .andExpect(jsonPath("$.durationMonths").value(60))
+                .andExpect(jsonPath("$.sourceMessageId").value(10))
+                .andExpect(jsonPath("$.clientId").doesNotExist());
+        mvc.perform(get("/api/telegram/drafts/43").with(chatbot()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pending").value(false));
     }
 
     /** /sse et /mcp/** : 403 pour tout autre que le chatbot ; le chatbot passe la securite (404 ici : pas de serveur MCP dans ce test). */

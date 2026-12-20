@@ -54,6 +54,14 @@ public class ToolSets {
         return clientTools;
     }
 
+    /** Outil client (decore) par son nom d'origine, ex. confirmerDemandeCredit. */
+    public java.util.Optional<ToolCallback> clientTool(String originalName) {
+        return clientTools.stream()
+                .filter(t -> t.getToolDefinition().name().equals(originalName)
+                        || t.getToolDefinition().name().endsWith("_" + originalName))
+                .findFirst();
+    }
+
     static boolean isClientTool(ToolCallback tool) {
         String name = tool.getToolDefinition().name();
         return CLIENT_TOOL_NAMES.stream().anyMatch(n -> name.equals(n) || name.endsWith("_" + n));
