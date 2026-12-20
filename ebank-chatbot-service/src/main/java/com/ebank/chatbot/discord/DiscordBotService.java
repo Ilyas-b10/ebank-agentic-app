@@ -1,8 +1,5 @@
 package com.ebank.chatbot.discord;
 
-import com.ebank.chatbot.agents.EbankAiAgent;
-import com.ebank.chatbot.agents.EbankAiAgent.MessagingApp;
-import com.ebank.chatbot.utils.MessageUtils;
 import jakarta.annotation.PreDestroy;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
@@ -20,13 +17,12 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Bot Discord (JDA). Repond aux messages prives et aux messages d'un serveur ou le bot est mentionne.
  * Active des que discord.bot.token (variable DISCORD_BOT_TOKEN) est renseigne.
- * conversationId = "discord-" + id de l utilisateur (une memoire par utilisateur, en prive comme sur un serveur).
+ * Depuis la phase 4, aucune donnee bancaire n'est accessible sur Discord (pas de liaison de compte sur ce canal) :
+ * le bot n'appelle ni le LLM ni aucun outil et renvoie une reponse fixe qui oriente vers la liaison Telegram.
  * Le "MESSAGE CONTENT INTENT" doit etre active dans le portail developpeur Discord.
  */
 @Component
@@ -35,18 +31,18 @@ import java.util.concurrent.Executors;
 public class DiscordBotService extends ListenerAdapter {
 
     private static final Logger log = LoggerFactory.getLogger(DiscordBotService.class);
-    private static final int DISCORD_MAX_LENGTH = 1900;
+    static final String NO_BANK_DATA = """
+            Pour votre securite, l'assistant bancaire n'est pas disponible sur Discord : aucune donnee bancaire n'y est accessible.
+            Pour deposer une demande de credit, reliez votre compte Telegram depuis votre espace client EBank \
+            (Mon espace, carte Telegram), puis ecrivez au bot EBank sur Telegram.""";
 
-    private final EbankAiAgent ebankAiAgent;
     private final String token;
-    private final ExecutorService executor = Executors.newFixedThreadPool(8);
     private JDA jda;
 
-    public DiscordBotService(EbankAiAgent ebankAiAgent, @Value("${discord.bot.token}") String token) {
+    public DiscordBotService(@Value("${discord.bot.token}") String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("DISCORD_BOT_TOKEN est vide");
         }
-        this.ebankAiAgent = ebankAiAgent;
         this.token = token;
     }
 
@@ -66,7 +62,6 @@ public class DiscordBotService extends ListenerAdapter {
         if (jda != null) {
             jda.shutdown();
         }
-        executor.shutdownNow();
     }
 
     @Override
@@ -89,19 +84,8 @@ public class DiscordBotService extends ListenerAdapter {
             return;
         }
 
-        String conversationId = "discord-" + event.getAuthor().getId();
-        event.getChannel().sendTyping().queue();
-
-        executor.submit(() -> {
-            try {
-                String answer = ebankAiAgent.chatForMessagingApp(content, conversationId, MessagingApp.DISCORD);
-                for (String part : MessageUtils.split(answer, DISCORD_MAX_LENGTH)) {
-                    event.getChannel().sendMessage(part).queue();
-                }
-            } catch (Exception e) {
-                log.error("Error while handling Discord message", e);
-                event.getChannel().sendMessage("Une erreur est survenue lors du traitement de votre demande.").queue();
-            }
-        });
+        // Reponse fixe, sans LLM ni outil : aucune donnee bancaire sur ce canal.
+        event.getChannel().sendMessage(NO_BANK_DATA).queue(null,
+                e -> log.warn("Discord sendMessage failed : {}", e.getMessage()));
     }
 }

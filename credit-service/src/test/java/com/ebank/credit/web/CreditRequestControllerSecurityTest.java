@@ -3,7 +3,6 @@ package com.ebank.credit.web;
 import com.ebank.credit.entities.CreditRequest;
 import com.ebank.credit.enums.Channel;
 import com.ebank.credit.security.CurrentClientResolver;
-import com.ebank.credit.security.SecurityConfig;
 import com.ebank.credit.services.CreditRequestService;
 import com.ebank.credit.services.CreditRules;
 import com.ebank.security.KeycloakJwt;
@@ -38,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Droits cote serveur : identite uniquement via JWT, roles appliques par @PreAuthorize. */
 @WebMvcTest(value = CreditRequestController.class, properties = "spring.cloud.config.enabled=false")
-@Import({SecurityConfig.class, ApiExceptionHandler.class})
+@Import(SecurityTestConfig.class)
 class CreditRequestControllerSecurityTest {
 
     @Autowired
