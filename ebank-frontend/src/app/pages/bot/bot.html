@@ -1,0 +1,76 @@
+<div class="chat-shell card fade-up">
+  <header class="chat-header">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      <span class="bot-avatar"><i class="bi bi-robot"></i></span>
+      <div class="min-w-0">
+        <h1 class="h6 fw-bold mb-0">Assistant IA EBank</h1>
+        <div class="small text-body-secondary text-truncate">
+          <span class="status-dot" [class.busy]="busy()"></span>
+          {{ busy() ? "En train d'écrire…" : 'En ligne · outils MCP clients & comptes' }}
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill flex-shrink-0" (click)="newConversation()"
+            title="Nouvelle conversation ({{ conversationId() }})">
+      <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Nouvelle conversation</span>
+    </button>
+  </header>
+
+  <div class="chat-body" #scroller aria-live="polite">
+    @if (messages().length === 0) {
+      <div class="chat-empty">
+        <span class="bot-avatar bot-avatar-lg mb-3"><i class="bi bi-stars"></i></span>
+        <h2 class="h5 fw-bold">Bonjour ! Comment puis-je vous aider ?</h2>
+        <p class="text-body-secondary small mb-4">Je consulte en direct les clients, les comptes et les opérations.</p>
+        <div class="suggestions">
+          @for (s of suggestions; track s.text; let i = $index) {
+            <button type="button" class="suggestion fade-up" [style.--i]="i" (click)="send(s.text)">
+              <i class="bi" [class]="s.icon"></i>{{ s.text }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (m of messages(); track m.id) {
+      <div class="msg-row" [class.from-user]="m.role === 'user'">
+        @if (m.role === 'bot') {
+          <span class="bot-avatar bot-avatar-sm"><i class="bi bi-robot"></i></span>
+        }
+        <div class="bubble" [class.bubble-user]="m.role === 'user'" [class.bubble-bot]="m.role === 'bot'" [class.bubble-error]="m.error">
+          @if (m.role === 'bot' && m.streaming && !m.content) {
+            <span class="typing" aria-label="L'assistant écrit"><span></span><span></span><span></span></span>
+          } @else if (m.role === 'bot') {
+            <div class="md" [class.streaming-caret]="m.streaming" [innerHTML]="m.content | simpleMarkdown"></div>
+          } @else {
+            <div class="text-pre">{{ m.content }}</div>
+          }
+          <div class="bubble-time">{{ m.timestamp | date: 'HH:mm' }}</div>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (messages().length > 0 && !busy()) {
+    <div class="quick-suggestions">
+      @for (s of suggestions.slice(0, 3); track s.text) {
+        <button type="button" class="suggestion suggestion-sm" (click)="send(s.text)">{{ s.text }}</button>
+      }
+    </div>
+  }
+
+  <form class="chat-input" (submit)="$event.preventDefault(); send()">
+    <textarea #inputEl class="form-control" rows="1" placeholder="Posez votre question…" title="Entrée pour envoyer, Maj+Entrée pour un retour à la ligne"
+              [value]="draft()" (input)="draft.set($any($event.target).value)" (keydown)="onKeydown($event)"
+              [disabled]="busy()" aria-label="Votre message"></textarea>
+    @if (busy()) {
+      <button type="button" class="btn btn-outline-danger send-btn" (click)="stop()" title="Arrêter la réponse" aria-label="Arrêter la réponse">
+        <i class="bi bi-stop-fill"></i>
+      </button>
+    } @else {
+      <button type="submit" class="btn btn-primary send-btn" [disabled]="!draft().trim()" aria-label="Envoyer">
+        <i class="bi bi-send-fill"></i>
+      </button>
+    }
+  </form>
+</div>

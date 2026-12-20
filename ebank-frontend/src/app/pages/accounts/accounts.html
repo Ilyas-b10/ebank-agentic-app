@@ -1,0 +1,74 @@
+<header class="page-header fade-up">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-wallet2 text-primary me-2"></i>Comptes</h1>
+    <p class="text-body-secondary mb-0">Comptes d'ebank-service, enrichis avec le client via OpenFeign.</p>
+  </div>
+  <div class="search-box">
+    <i class="bi bi-search"></i>
+    <input type="search" class="form-control" placeholder="ID du compte ou nom du client…"
+           [value]="search()" (input)="search.set($any($event.target).value)" aria-label="Rechercher un compte" />
+  </div>
+</header>
+
+@if (accountsState$ | async; as state) {
+  @switch (state.status) {
+    @case ('LOADING') {
+      <app-skeleton variant="table" [count]="6" />
+    }
+    @case ('ERROR') {
+      <app-error-alert title="Impossible de charger les comptes" [message]="state.errorMessage" (retry)="retry()" />
+    }
+    @case ('LOADED') {
+      @let accounts = filter(state.data);
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3 fade-up" style="--i: 1">
+        <div class="btn-group filter-pills" role="group" aria-label="Filtrer par type">
+          <button type="button" class="btn btn-sm" [class.active]="typeFilter() === 'ALL'" (click)="typeFilter.set('ALL')">Tous</button>
+          <button type="button" class="btn btn-sm" [class.active]="typeFilter() === 'CURRENT_ACCOUNT'" (click)="typeFilter.set('CURRENT_ACCOUNT')">Courants</button>
+          <button type="button" class="btn btn-sm" [class.active]="typeFilter() === 'SAVING_ACCOUNT'" (click)="typeFilter.set('SAVING_ACCOUNT')">Épargne</button>
+        </div>
+        @if (customerId()) {
+          <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis py-2 px-3">
+            Client #{{ customerId() }}
+            <button type="button" class="btn-close btn-close-sm ms-2 align-middle" style="font-size: .6rem" (click)="clearCustomer()" aria-label="Retirer le filtre client"></button>
+          </span>
+        }
+        <span class="ms-auto small text-body-secondary">
+          {{ accounts.length }} compte(s) · <strong class="text-body">{{ formatMoney(total(accounts)) }}</strong>
+        </span>
+      </div>
+
+      <div class="row g-3 g-lg-4">
+        @for (a of accounts; track a.id; let i = $index) {
+          <div class="col-md-6 col-xl-4">
+            <a [routerLink]="['/accounts', a.id]" class="card account-card card-hover h-100 text-decoration-none fade-up" [style.--i]="i + 2">
+              <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                  <span class="badge rounded-pill" [class]="a.type === 'SAVING_ACCOUNT' ? 'type-saving' : 'type-current'">
+                    <i class="bi me-1" [class]="a.type === 'SAVING_ACCOUNT' ? 'bi-piggy-bank' : 'bi-credit-card'"></i>{{ typeLabels[a.type] }}
+                  </span>
+                  <span class="small text-body-secondary">{{ a.createdAt | date: 'dd/MM/yyyy' }}</span>
+                </div>
+                <div class="account-balance">{{ formatMoney(a.balance, a.currency) }}</div>
+                <div class="font-monospace small text-body-secondary text-truncate mb-3" [title]="a.id">{{ a.id }}</div>
+                <div class="d-flex align-items-center gap-2 pt-3 border-top">
+                  <span class="avatar avatar-sm">{{ (a.customer?.name ?? '?').charAt(0) }}</span>
+                  <span class="text-body fw-semibold text-truncate">{{ a.customer?.name ?? 'Client #' + a.customerId }}</span>
+                  @if (a.customer?.name === 'Not Available') {
+                    <span class="badge text-bg-warning ms-1" title="customer-service indisponible : valeur de repli du circuit breaker">fallback</span>
+                  }
+                  <span class="ms-auto small text-body-secondary text-nowrap">{{ a.accountOperations.length }} op. <i class="bi bi-chevron-right"></i></span>
+                </div>
+              </div>
+            </a>
+          </div>
+        } @empty {
+          <div class="col-12">
+            <div class="card"><div class="card-body text-center text-body-secondary py-5">
+              <i class="bi bi-inbox fs-2 d-block mb-2"></i>Aucun compte ne correspond aux filtres.
+            </div></div>
+          </div>
+        }
+      </div>
+    }
+  }
+}

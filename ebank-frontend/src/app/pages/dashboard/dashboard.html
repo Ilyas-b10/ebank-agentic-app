@@ -1,0 +1,89 @@
+<section class="hero-card fade-up mb-4">
+  <div class="position-relative">
+    <p class="hero-date mb-1">{{ today | date: 'EEEE d MMMM y' }}</p>
+    <h1 class="h3 fw-bold mb-2">Bienvenue sur votre espace EBank</h1>
+    <p class="mb-0 hero-sub">Vue d'ensemble des clients, des comptes et des soldes, en direct depuis vos microservices.</p>
+  </div>
+  <a routerLink="/bot" class="btn btn-light rounded-pill px-4 py-2 fw-semibold hero-cta position-relative">
+    <i class="bi bi-stars me-2 text-primary"></i>Demander à l'assistant
+  </a>
+</section>
+
+@switch (state().status) {
+  @case ('LOADING') {
+    <app-skeleton variant="stats" [count]="4" />
+    <div class="row g-3 g-lg-4 mt-1">
+      <div class="col-lg-7"><app-skeleton variant="chart" /></div>
+      <div class="col-lg-5"><app-skeleton variant="table" [count]="5" /></div>
+    </div>
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger le tableau de bord" [message]="state().errorMessage" (retry)="retry()" />
+  }
+  @case ('LOADED') {
+    <div class="row g-3 g-lg-4">
+      @for (s of stats(); track s.label; let i = $index) {
+        <div class="col-6 col-xl-3">
+          <div class="card stat-card card-hover h-100 fade-up" [style.--i]="i + 1">
+            <div class="card-body p-4">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <span class="text-body-secondary fw-semibold small text-uppercase ls-wide">{{ s.label }}</span>
+                <span class="stat-icon" [class]="'tone-' + s.tone"><i class="bi" [class]="s.icon"></i></span>
+              </div>
+              <div class="stat-value">{{ s.value }}@if (s.unit) { <span class="stat-unit">{{ s.unit }}</span>}</div>
+              <div class="small text-body-secondary mt-1">{{ s.hint }}</div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="row g-3 g-lg-4 mt-1">
+      <div class="col-lg-7">
+        <div class="card h-100 fade-up" style="--i: 5">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div>
+                <h2 class="h6 fw-bold mb-0">Soldes par type de compte</h2>
+                <span class="small text-body-secondary">Somme des soldes en MAD</span>
+              </div>
+              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ chart().labels.length }} types</span>
+            </div>
+            @if (chart().values.length) {
+              <app-balance-chart [labels]="chart().labels" [values]="chart().values" ariaLabel="Soldes par type de compte" />
+            } @else {
+              <p class="text-body-secondary text-center py-5 mb-0">Aucun compte à afficher.</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card h-100 fade-up" style="--i: 6">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h2 class="h6 fw-bold mb-0">Comptes les mieux dotés</h2>
+              <a routerLink="/accounts" class="small fw-semibold text-decoration-none">Tout voir <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <ul class="list-unstyled mb-0 top-list">
+              @for (a of topAccounts(); track a.id) {
+                <li>
+                  <a [routerLink]="['/accounts', a.id]" class="top-item">
+                    <span class="avatar">{{ (a.customer?.name ?? '?').charAt(0) }}</span>
+                    <span class="flex-grow-1 min-w-0">
+                      <span class="d-block fw-semibold text-truncate">{{ a.customer?.name ?? 'Client #' + a.customerId }}</span>
+                      <span class="d-block small text-body-secondary">{{ typeLabels[a.type] }}</span>
+                    </span>
+                    <span class="fw-bold text-nowrap">{{ formatMoney(a.balance, a.currency) }}</span>
+                  </a>
+                </li>
+              } @empty {
+                <li class="text-body-secondary small">Aucun compte.</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+}

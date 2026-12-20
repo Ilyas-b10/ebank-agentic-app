@@ -1,6 +1,7 @@
 package com.ebank.chatbot.discord;
 
 import com.ebank.chatbot.agents.EbankAiAgent;
+import com.ebank.chatbot.agents.EbankAiAgent.MessagingApp;
 import com.ebank.chatbot.utils.MessageUtils;
 import jakarta.annotation.PreDestroy;
 import net.dv8tion.jda.api.JDA;
@@ -13,7 +14,7 @@ import net.dv8tion.jda.api.requests.GatewayIntent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -24,11 +25,13 @@ import java.util.concurrent.Executors;
 
 /**
  * Bot Discord (JDA). Repond aux messages prives et aux messages d'un serveur ou le bot est mentionne.
- * Active avec discord.bot.enabled=true et discord.bot.token=<token>.
+ * Active des que discord.bot.token (variable DISCORD_BOT_TOKEN) est renseigne.
+ * conversationId = "discord-" + id de l utilisateur (une memoire par utilisateur, en prive comme sur un serveur).
  * Le "MESSAGE CONTENT INTENT" doit etre active dans le portail developpeur Discord.
  */
 @Component
-@ConditionalOnProperty(prefix = "discord.bot", name = "enabled", havingValue = "true")
+// Demarre uniquement si DISCORD_BOT_TOKEN est defini (le service demarre sans token)
+@ConditionalOnExpression("'${discord.bot.token:}'.trim() != ''")
 public class DiscordBotService extends ListenerAdapter {
 
     private static final Logger log = LoggerFactory.getLogger(DiscordBotService.class);
@@ -41,7 +44,7 @@ public class DiscordBotService extends ListenerAdapter {
 
     public DiscordBotService(EbankAiAgent ebankAiAgent, @Value("${discord.bot.token}") String token) {
         if (token == null || token.isBlank()) {
-            throw new IllegalStateException("discord.bot.enabled=true mais DISCORD_BOT_TOKEN est vide");
+            throw new IllegalStateException("DISCORD_BOT_TOKEN est vide");
         }
         this.ebankAiAgent = ebankAiAgent;
         this.token = token;
@@ -91,7 +94,7 @@ public class DiscordBotService extends ListenerAdapter {
 
         executor.submit(() -> {
             try {
-                String answer = ebankAiAgent.chat(content, conversationId);
+                String answer = ebankAiAgent.chatForMessagingApp(content, conversationId, MessagingApp.DISCORD);
                 for (String part : MessageUtils.split(answer, DISCORD_MAX_LENGTH)) {
                     event.getChannel().sendMessage(part).queue();
                 }

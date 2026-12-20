@@ -1,0 +1,74 @@
+<header class="page-header fade-up">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Clients</h1>
+    <p class="text-body-secondary mb-0">Clients enregistrés dans customer-service.</p>
+  </div>
+  <div class="search-box">
+    <i class="bi bi-search"></i>
+    <input type="search" class="form-control" placeholder="Rechercher un nom ou un email…"
+           [value]="search()" (input)="search.set($any($event.target).value)" aria-label="Rechercher un client" />
+  </div>
+</header>
+
+@switch (state().status) {
+  @case ('LOADING') {
+    <app-skeleton variant="table" [count]="5" />
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger les clients" [message]="state().errorMessage" (retry)="retry()" />
+  }
+  @case ('LOADED') {
+    <div class="card fade-up" style="--i: 1">
+      <div class="card-body p-0">
+        <div class="d-flex justify-content-between align-items-center px-4 pt-4 pb-2">
+          <span class="fw-semibold">{{ filtered().length }} client(s)</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" (click)="retry()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Actualiser
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-modern align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col" class="d-none d-md-table-cell">Email</th>
+                <th scope="col" class="d-none d-sm-table-cell">ID</th>
+                <th scope="col" class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of filtered(); track c.id; let i = $index) {
+                <tr class="fade-up" [style.--i]="i + 2">
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      <span class="avatar">{{ c.name.charAt(0) }}</span>
+                      <div class="min-w-0">
+                        <div class="fw-semibold text-truncate">{{ c.name }}</div>
+                        <div class="small text-body-secondary d-md-none text-truncate">{{ c.email }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="d-none d-md-table-cell">
+                    <a [href]="'mailto:' + c.email" class="text-decoration-none">{{ c.email }}</a>
+                  </td>
+                  <td class="d-none d-sm-table-cell"><span class="badge rounded-pill bg-body-secondary text-body">#{{ c.id }}</span></td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-primary rounded-pill px-3" routerLink="/accounts" [queryParams]="{ customerId: c.id }">
+                      <i class="bi bi-wallet2 me-1"></i><span class="d-none d-sm-inline">Comptes</span>
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="text-center text-body-secondary py-5">
+                    <i class="bi bi-person-x fs-2 d-block mb-2"></i>Aucun client ne correspond à « {{ search() }} ».
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+}
