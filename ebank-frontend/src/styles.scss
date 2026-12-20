@@ -1,0 +1,990 @@
+/* =====================================================================
+   EBank : theme Bootstrap 5.3 (bleu nuit + vert emeraude), clair / sombre
+   ===================================================================== */
+
+// ---- Variables Bootstrap (avant l'import) ----
+$primary: #059669; // vert emeraude
+$secondary: #64748b;
+$success: #16a34a;
+$info: #0ea5e9;
+$warning: #f59e0b;
+$danger: #dc2626;
+$dark: #0b1f3a; // bleu nuit
+
+$border-radius: 0.75rem;
+$border-radius-sm: 0.5rem;
+$border-radius-lg: 1rem;
+$border-radius-xl: 1.25rem;
+
+$font-family-sans-serif: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+$headings-font-weight: 700;
+
+$box-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+$box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
+$box-shadow-lg: 0 24px 48px -16px rgba(15, 23, 42, 0.25);
+
+$body-bg: #f3f6fb;
+$body-bg-dark: #0a1324;
+$body-secondary-bg-dark: #111c33;
+$body-tertiary-bg-dark: #0e182c;
+$border-color-dark: rgba(148, 163, 184, 0.16);
+
+$card-border-width: 0;
+$card-cap-bg: transparent;
+
+@import 'bootstrap/scss/bootstrap';
+
+// ---- Variables applicatives ----
+:root {
+  --eb-navy: #0b1f3a;
+  --eb-navy-2: #12305e;
+  --eb-emerald: #10b981;
+  --eb-card-bg: #ffffff;
+  --eb-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -16px rgba(15, 23, 42, 0.18);
+  --eb-muted-bg: #eef2f8;
+  --eb-bubble-bot: #ffffff;
+}
+
+[data-bs-theme='dark'] {
+  --eb-card-bg: #111c33;
+  --eb-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 36px -18px rgba(0, 0, 0, 0.7);
+  --eb-muted-bg: #16233f;
+  --eb-bubble-bot: #16233f;
+  --bs-primary-text-emphasis: #6ee7b7;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.ls-wide {
+  letter-spacing: 0.06em;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.text-emerald {
+  color: var(--eb-emerald) !important;
+}
+
+// ---- Navbar ----
+.navbar-ebank {
+  background: linear-gradient(100deg, var(--eb-navy) 0%, var(--eb-navy-2) 100%);
+  box-shadow: 0 6px 24px -12px rgba(11, 31, 58, 0.7);
+  backdrop-filter: saturate(140%) blur(8px);
+
+  .brand-logo {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    box-shadow: 0 6px 16px -6px rgba(16, 185, 129, 0.8);
+  }
+
+  .nav-link {
+    border-radius: 999px;
+    padding: 0.5rem 1rem !important;
+    color: rgba(255, 255, 255, 0.72);
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    &.active {
+      color: #fff;
+      background: rgba(16, 185, 129, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.45);
+    }
+  }
+
+  .btn-theme {
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+  }
+
+  @include media-breakpoint-down(lg) {
+    .navbar-collapse.show {
+      animation: menu-in 0.25s ease-out;
+    }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+// ---- Cartes ----
+.card {
+  background: var(--eb-card-bg);
+  box-shadow: var(--eb-card-shadow);
+  border-radius: $border-radius-xl;
+}
+
+.card-hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--eb-card-shadow), 0 18px 40px -20px rgba(5, 150, 105, 0.45);
+  }
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  color: #fff;
+  background: linear-gradient(120deg, var(--eb-navy) 0%, var(--eb-navy-2) 55%, #047857 130%);
+  box-shadow: 0 24px 48px -24px rgba(11, 31, 58, 0.8);
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -6rem;
+    top: -6rem;
+    width: 18rem;
+    height: 18rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.45), transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-date {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .hero-sub {
+    color: rgba(255, 255, 255, 0.78);
+    max-width: 38rem;
+  }
+
+  .hero-cta {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.5);
+    }
+  }
+}
+
+.stat-card {
+  .stat-value {
+    font-size: clamp(1.15rem, 0.9rem + 1.2vw, 1.65rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+
+    .stat-unit {
+      margin-left: 0.3em;
+      font-size: 0.6em;
+      font-weight: 600;
+      color: var(--bs-secondary-color);
+    }
+  }
+
+  @include media-breakpoint-down(sm) {
+    .card-body {
+      padding: 1rem !important;
+    }
+
+    .stat-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 1rem;
+    }
+  }
+}
+
+.stat-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.9rem;
+  font-size: 1.2rem;
+
+  &.tone-emerald {
+    color: #059669;
+    background: rgba(16, 185, 129, 0.14);
+  }
+
+  &.tone-navy {
+    color: #2563eb;
+    background: rgba(37, 99, 235, 0.12);
+  }
+
+  &.tone-amber {
+    color: #d97706;
+    background: rgba(245, 158, 11, 0.15);
+  }
+
+  &.tone-violet {
+    color: #7c3aed;
+    background: rgba(124, 58, 237, 0.13);
+  }
+}
+
+[data-bs-theme='dark'] .stat-icon {
+  &.tone-emerald {
+    color: #34d399;
+  }
+
+  &.tone-navy {
+    color: #60a5fa;
+  }
+
+  &.tone-amber {
+    color: #fbbf24;
+  }
+
+  &.tone-violet {
+    color: #a78bfa;
+  }
+}
+
+.chart-box {
+  position: relative;
+  height: 280px;
+}
+
+// ---- Listes / avatars ----
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--eb-navy-2), #059669);
+  text-transform: uppercase;
+}
+
+.top-list li + li {
+  margin-top: 0.25rem;
+}
+
+.top-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  margin: 0 -0.75rem;
+  border-radius: 0.9rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background: var(--eb-muted-bg);
+    transform: translateX(3px);
+  }
+}
+
+// ---- Erreurs ----
+.error-card {
+  border: 0;
+  border-left: 4px solid var(--bs-danger);
+  border-radius: 1rem;
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  box-shadow: var(--eb-card-shadow);
+
+  .error-icon {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.8rem;
+    background: rgba(220, 38, 38, 0.15);
+    font-size: 1.2rem;
+  }
+}
+
+// ---- Squelettes ----
+.skeleton-card .placeholder {
+  border-radius: 0.5rem;
+  background-color: var(--bs-secondary-color);
+  opacity: 0.18;
+}
+
+.skel-icon {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.skel-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+}
+
+.skel-chart {
+  height: 240px;
+  padding: 0 2rem;
+}
+
+// ---- Spinner global ----
+.global-loading {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.global-loading-bar {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--eb-emerald), #3b82f6, transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: loading-bar 1.1s ease-in-out infinite;
+}
+
+.global-loading-badge {
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: var(--eb-card-bg);
+  box-shadow: var(--eb-card-shadow);
+  animation: fade-in 0.2s ease-out;
+}
+
+@keyframes loading-bar {
+  from {
+    background-position: -50% 0;
+  }
+
+  to {
+    background-position: 150% 0;
+  }
+}
+
+// ---- Animations d'apparition ----
+.fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// ---- Transitions entre pages (View Transitions API, via withViewTransitions) ----
+::view-transition-old(root) {
+  animation: vt-out 0.18s ease-in both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+// =====================================================================
+// Pages Clients / Comptes / Detail
+// =====================================================================
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 18rem;
+  max-width: 24rem;
+
+  .bi {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--bs-secondary-color);
+  }
+
+  .form-control {
+    padding: 0.65rem 1rem 0.65rem 2.6rem;
+    border-radius: 999px;
+    background: var(--eb-card-bg);
+    box-shadow: var(--eb-card-shadow);
+    border-color: transparent;
+
+    &:focus {
+      border-color: var(--bs-primary);
+      box-shadow: 0 0 0 0.25rem rgba(5, 150, 105, 0.2);
+    }
+  }
+}
+
+.table-modern {
+  --bs-table-bg: transparent;
+
+  thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    border-bottom-width: 1px;
+    padding: 0.85rem 1.5rem;
+  }
+
+  tbody td {
+    padding: 0.85rem 1.5rem;
+    border-color: var(--bs-border-color-translucent);
+  }
+
+  tbody tr {
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: var(--eb-muted-bg);
+    }
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.filter-pills {
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--eb-card-bg);
+  box-shadow: var(--eb-card-shadow);
+
+  .btn {
+    border: 0;
+    border-radius: 999px !important;
+    padding: 0.35rem 0.9rem;
+    color: var(--bs-secondary-color);
+    font-weight: 500;
+
+    &.active {
+      background: var(--bs-primary);
+      color: #fff;
+    }
+  }
+}
+
+.avatar-sm {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.6rem;
+  font-size: 0.8rem;
+}
+
+.account-card {
+  color: inherit;
+
+  .account-balance {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--bs-body-color);
+  }
+}
+
+.type-current {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.type-saving {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.15);
+}
+
+[data-bs-theme='dark'] {
+  .type-current {
+    color: #93c5fd;
+  }
+
+  .type-saving {
+    color: #6ee7b7;
+  }
+}
+
+.bank-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.75rem;
+  border-radius: 1.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #0b1f3a 0%, #1e3a8a 100%);
+  box-shadow: 0 24px 48px -20px rgba(11, 31, 58, 0.75);
+
+  &.saving {
+    background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
+    box-shadow: 0 24px 48px -20px rgba(5, 150, 105, 0.6);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: 16rem;
+    height: 16rem;
+    right: -5rem;
+    bottom: -7rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  > * {
+    position: relative;
+  }
+
+  .chip {
+    width: 2.75rem;
+    height: 2rem;
+    border-radius: 0.45rem;
+    background: linear-gradient(135deg, #fde68a, #d97706);
+    opacity: 0.9;
+  }
+
+  .bank-card-balance {
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+.op-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.op-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.8rem;
+
+  &.credit {
+    color: var(--bs-success);
+    background: rgba(22, 163, 74, 0.13);
+  }
+
+  &.debit {
+    color: var(--bs-danger);
+    background: rgba(220, 38, 38, 0.12);
+  }
+}
+
+// =====================================================================
+// Assistant IA (chat)
+// =====================================================================
+.chat-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 11rem);
+  min-height: 30rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  overflow: hidden;
+
+  @include media-breakpoint-down(md) {
+    height: calc(100vh - 8.5rem);
+    margin: 0 -0.5rem;
+  }
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.bot-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.9rem;
+  color: #fff;
+  background: linear-gradient(135deg, #10b981, #0b1f3a);
+  font-size: 1.15rem;
+
+  &.bot-avatar-sm {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.7rem;
+    font-size: 0.9rem;
+    align-self: flex-end;
+  }
+
+  &.bot-avatar-lg {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 1.2rem;
+    font-size: 1.6rem;
+    box-shadow: 0 12px 30px -12px rgba(16, 185, 129, 0.8);
+  }
+}
+
+.status-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.25rem;
+  border-radius: 50%;
+  background: var(--eb-emerald);
+  vertical-align: middle;
+
+  &.busy {
+    background: #f59e0b;
+    animation: pulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(16, 185, 129, 0.06), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(30, 58, 138, 0.07), transparent 40%);
+}
+
+.chat-empty {
+  margin: auto;
+  text-align: center;
+  max-width: 36rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--bs-border-color-translucent);
+  border-radius: 999px;
+  background: var(--eb-card-bg);
+  color: var(--bs-body-color);
+  font-size: 0.875rem;
+  box-shadow: var(--bs-box-shadow-sm);
+  transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  .bi {
+    color: var(--bs-primary);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--bs-primary);
+    color: var(--bs-primary-text-emphasis);
+  }
+
+  &.suggestion-sm {
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+.quick-suggestions {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 1.25rem 0;
+  scrollbar-width: none;
+}
+
+.msg-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  animation: msg-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &.from-user {
+    justify-content: flex-end;
+  }
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.bubble {
+  position: relative;
+  max-width: min(78%, 40rem);
+  padding: 0.7rem 1rem 0.45rem;
+  border-radius: 1.15rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  @include media-breakpoint-down(sm) {
+    max-width: 88%;
+  }
+}
+
+.bubble-user {
+  color: #fff;
+  background: linear-gradient(135deg, #059669, #047857);
+  border-bottom-right-radius: 0.35rem;
+  box-shadow: 0 8px 20px -12px rgba(5, 150, 105, 0.9);
+
+  .bubble-time {
+    color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.bubble-bot {
+  background: var(--eb-bubble-bot);
+  border-bottom-left-radius: 0.35rem;
+  box-shadow: var(--eb-card-shadow);
+}
+
+.bubble-error {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
+.bubble-time {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  text-align: right;
+  color: var(--bs-secondary-color);
+}
+
+.text-pre {
+  white-space: pre-wrap;
+}
+
+.md {
+  p {
+    margin-bottom: 0.4rem;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.2rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .md-heading {
+    font-weight: 700;
+  }
+
+  code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.35rem;
+    background: var(--eb-muted-bg);
+    font-size: 0.85em;
+  }
+
+  .md-table {
+    --bs-table-bg: transparent;
+    font-size: 0.85rem;
+    margin: 0.25rem 0 0.5rem;
+
+    th {
+      white-space: nowrap;
+    }
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+// Curseur clignotant pendant le streaming (effet "en train d'ecrire")
+.streaming-caret > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 1rem;
+  margin-left: 0.15rem;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--eb-emerald);
+  animation: caret 0.9s steps(2) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+// Trois points animes en attendant le premier morceau
+.typing {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.35rem 0.1rem;
+
+  span {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--bs-secondary-color);
+    animation: typing 1.2s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.chat-input {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  padding: 0.9rem 1.25rem 1.1rem;
+
+  .form-control {
+    resize: none;
+    max-height: 8rem;
+    padding: 0.7rem 1.1rem;
+    border-radius: 1.25rem;
+    background: var(--eb-muted-bg);
+    border-color: transparent;
+
+    &:focus {
+      border-color: var(--bs-primary);
+      box-shadow: 0 0 0 0.25rem rgba(5, 150, 105, 0.2);
+    }
+  }
+
+  .send-btn {
+    flex-shrink: 0;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+  }
+}

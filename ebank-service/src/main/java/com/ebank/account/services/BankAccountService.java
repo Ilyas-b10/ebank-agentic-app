@@ -1,5 +1,6 @@
 package com.ebank.account.services;
 
+import com.ebank.account.clients.CustomerRestClient;
 import com.ebank.account.entities.AccountOperation;
 import com.ebank.account.entities.BankAccount;
 import com.ebank.account.enums.OperationType;
@@ -24,11 +25,14 @@ public class BankAccountService {
 
     private final BankAccountRepository bankAccountRepository;
     private final AccountOperationRepository accountOperationRepository;
+    private final CustomerRestClient customerRestClient;
 
     public BankAccountService(BankAccountRepository bankAccountRepository,
-                              AccountOperationRepository accountOperationRepository) {
+                              AccountOperationRepository accountOperationRepository,
+                              CustomerRestClient customerRestClient) {
         this.bankAccountRepository = bankAccountRepository;
         this.accountOperationRepository = accountOperationRepository;
+        this.customerRestClient = customerRestClient;
     }
 
     @Transactional(readOnly = true)
@@ -49,6 +53,8 @@ public class BankAccountService {
         if (request.getType() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type is required");
         }
+        // Verification de l'existence du client via OpenFeign (400 si inconnu, 503 si indisponible)
+        customerRestClient.getCustomerOrFail(request.getCustomerId());
         BankAccount account = new BankAccount();
         account.setId(UUID.randomUUID().toString());
         account.setCreatedAt(new Date());

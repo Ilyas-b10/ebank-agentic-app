@@ -1,10 +1,13 @@
 package com.ebank.account.clients;
 
 import com.ebank.account.model.Customer;
+import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
 
 @FeignClient(name = "CUSTOMER-SERVICE")
 public interface CustomerRestClient {
@@ -23,5 +26,22 @@ public interface CustomerRestClient {
         customer.setName("Not Available");
         customer.setEmail("Not Available");
         return customer;
+    }
+
+    /**
+     * Verification stricte de l'existence d'un client (utilisee a la creation d'un compte).
+     * Contrairement a findCustomerById, aucune valeur par defaut n'est renvoyee :
+     * client inexistant -> 400, customer-service indisponible / circuit ouvert -> 503.
+     */
+    @GetMapping("/api/customers/{id}")
+    @CircuitBreaker(name = "customerService", fallbackMethod = "customerCheckFallback")
+    Customer getCustomerOrFail(@PathVariable("id") Long id);
+
+    default Customer customerCheckFallback(Long id, Exception exception) {
+        if (exception instanceof FeignException.NotFound) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Customer " + id + " not found");
+        }
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "customer-service indisponible : impossible de verifier le client " + id);
     }
 }

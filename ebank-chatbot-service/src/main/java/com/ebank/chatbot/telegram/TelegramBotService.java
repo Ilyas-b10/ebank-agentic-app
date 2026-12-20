@@ -1,13 +1,14 @@
 package com.ebank.chatbot.telegram;
 
 import com.ebank.chatbot.agents.EbankAiAgent;
+import com.ebank.chatbot.agents.EbankAiAgent.MessagingApp;
 import com.ebank.chatbot.utils.MessageUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
@@ -22,10 +23,12 @@ import java.util.concurrent.Executors;
 
 /**
  * Bot Telegram en long polling (API Bot officielle, sans bibliotheque tierce).
- * Active avec telegram.bot.enabled=true et telegram.bot.token=<token BotFather>.
+ * Active des que telegram.bot.token (variable TELEGRAM_BOT_TOKEN) est renseigne.
+ * conversationId = "telegram-" + id du chat Telegram.
  */
 @Component
-@ConditionalOnProperty(prefix = "telegram.bot", name = "enabled", havingValue = "true")
+// Demarre uniquement si TELEGRAM_BOT_TOKEN est defini (le service demarre sans token)
+@ConditionalOnExpression("'${telegram.bot.token:}'.trim() != ''")
 public class TelegramBotService {
 
     private static final Logger log = LoggerFactory.getLogger(TelegramBotService.class);
@@ -40,7 +43,7 @@ public class TelegramBotService {
 
     public TelegramBotService(EbankAiAgent ebankAiAgent, @Value("${telegram.bot.token}") String token) {
         if (token == null || token.isBlank()) {
-            throw new IllegalStateException("telegram.bot.enabled=true mais TELEGRAM_BOT_TOKEN est vide");
+            throw new IllegalStateException("TELEGRAM_BOT_TOKEN est vide");
         }
         this.ebankAiAgent = ebankAiAgent;
 
@@ -123,7 +126,7 @@ public class TelegramBotService {
                     return;
                 }
                 sendTyping(chatId);
-                String answer = ebankAiAgent.chat(text, "telegram-" + chatId);
+                String answer = ebankAiAgent.chatForMessagingApp(text, "telegram-" + chatId, MessagingApp.TELEGRAM);
                 sendMessage(chatId, answer);
             } catch (Exception e) {
                 log.error("Error while handling Telegram message", e);

@@ -1,0 +1,108 @@
+<a routerLink="/accounts" class="btn btn-link text-decoration-none px-0 mb-3 fade-up"><i class="bi bi-arrow-left me-1"></i>Retour aux comptes</a>
+
+@switch (state().status) {
+  @case ('LOADING') {
+    <div class="row g-3 g-lg-4">
+      <div class="col-lg-5"><app-skeleton variant="lines" [count]="5" /></div>
+      <div class="col-lg-7"><app-skeleton variant="table" [count]="6" /></div>
+    </div>
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger ce compte" [message]="state().errorMessage" (retry)="retry()" />
+  }
+  @case ('LOADED') {
+    @if (state().data; as a) {
+      <div class="row g-3 g-lg-4">
+        <div class="col-lg-5">
+          <div class="bank-card fade-up" [class.saving]="a.type === 'SAVING_ACCOUNT'">
+            <div class="d-flex justify-content-between align-items-start">
+              <span class="small text-uppercase ls-wide opacity-75">{{ typeLabels[a.type] }}</span>
+              <i class="bi bi-bank2 fs-4 opacity-75"></i>
+            </div>
+            <div class="chip my-3"></div>
+            <div class="small opacity-75">Solde disponible</div>
+            <div class="bank-card-balance">{{ formatMoney(a.balance, a.currency) }}</div>
+            <div class="font-monospace small opacity-75 text-break mt-2">{{ a.id }}</div>
+            <div class="d-flex justify-content-between align-items-end mt-3">
+              <div>
+                <div class="small opacity-75">Titulaire</div>
+                <div class="fw-semibold">{{ a.customer?.name ?? 'Client #' + a.customerId }}</div>
+              </div>
+              <div class="text-end">
+                <div class="small opacity-75">Ouvert le</div>
+                <div class="fw-semibold">{{ a.createdAt | date: 'dd/MM/yyyy' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-3 fade-up" style="--i: 1">
+            <div class="card-body p-4">
+              <h2 class="h6 fw-bold mb-3">Client</h2>
+              <div class="d-flex align-items-center gap-3">
+                <span class="avatar">{{ (a.customer?.name ?? '?').charAt(0) }}</span>
+                <div class="min-w-0">
+                  <div class="fw-semibold">{{ a.customer?.name }}</div>
+                  <div class="small text-body-secondary text-truncate">{{ a.customer?.email }}</div>
+                </div>
+                <span class="badge rounded-pill bg-body-secondary text-body ms-auto">#{{ a.customerId }}</span>
+              </div>
+              @if (a.customer?.name === 'Not Available') {
+                <div class="alert alert-warning small mt-3 mb-0">
+                  <i class="bi bi-shield-exclamation me-1"></i>customer-service est indisponible : données de repli du circuit breaker.
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="row g-3 mt-0">
+            <div class="col-6">
+              <div class="card mini-stat fade-up" style="--i: 2"><div class="card-body p-3">
+                <div class="small text-body-secondary"><i class="bi bi-arrow-down-left text-success me-1"></i>Crédits</div>
+                <div class="fw-bold text-success">{{ formatMoney(totals().credit, a.currency) }}</div>
+              </div></div>
+            </div>
+            <div class="col-6">
+              <div class="card mini-stat fade-up" style="--i: 3"><div class="card-body p-3">
+                <div class="small text-body-secondary"><i class="bi bi-arrow-up-right text-danger me-1"></i>Débits</div>
+                <div class="fw-bold text-danger">{{ formatMoney(totals().debit, a.currency) }}</div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card h-100 fade-up" style="--i: 2">
+            <div class="card-body p-4">
+              <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Opérations <span class="text-body-secondary fw-normal">({{ totals().count }})</span></h2>
+                <div class="btn-group filter-pills" role="group" aria-label="Filtrer les opérations">
+                  <button type="button" class="btn btn-sm" [class.active]="opFilter() === 'ALL'" (click)="opFilter.set('ALL')">Toutes</button>
+                  <button type="button" class="btn btn-sm" [class.active]="opFilter() === 'CREDIT'" (click)="opFilter.set('CREDIT')">Crédits</button>
+                  <button type="button" class="btn btn-sm" [class.active]="opFilter() === 'DEBIT'" (click)="opFilter.set('DEBIT')">Débits</button>
+                </div>
+              </div>
+              <ul class="list-unstyled mb-0 op-list">
+                @for (op of operations(); track op.id; let i = $index) {
+                  <li class="op-item fade-up" [style.--i]="i + 3">
+                    <span class="op-icon" [class]="op.type === 'CREDIT' ? 'credit' : 'debit'">
+                      <i class="bi" [class]="op.type === 'CREDIT' ? 'bi-arrow-down-left' : 'bi-arrow-up-right'"></i>
+                    </span>
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="fw-semibold text-truncate">{{ op.description || (op.type === 'CREDIT' ? 'Crédit' : 'Débit') }}</div>
+                      <div class="small text-body-secondary">{{ op.operationDate | date: 'dd/MM/yyyy à HH:mm' }} · #{{ op.id }}</div>
+                    </div>
+                    <span class="fw-bold text-nowrap" [class]="op.type === 'CREDIT' ? 'text-success' : 'text-danger'">
+                      {{ op.type === 'CREDIT' ? '+' : '−' }}{{ formatMoney(op.amount, a.currency) }}
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="text-center text-body-secondary py-5"><i class="bi bi-receipt fs-2 d-block mb-2"></i>Aucune opération.</li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  }
+}

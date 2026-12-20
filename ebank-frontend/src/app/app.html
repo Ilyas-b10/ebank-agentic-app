@@ -1,0 +1,49 @@
+@if (loading.isLoading()) {
+  <div class="global-loading" role="status" aria-live="polite">
+    <div class="global-loading-bar"></div>
+    <div class="global-loading-badge">
+      <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+      <span>Chargement… <span class="text-body-secondary">({{ loading.pending() }})</span></span>
+    </div>
+  </div>
+}
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-ebank sticky-top">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" routerLink="/" (click)="menuOpen.set(false)">
+      <span class="brand-logo"><i class="bi bi-bank2"></i></span>
+      <span class="fw-bold">E<span class="text-emerald">Bank</span></span>
+    </a>
+
+    <button class="navbar-toggler border-0 shadow-none" type="button" (click)="menuOpen.set(!menuOpen())"
+            [attr.aria-expanded]="menuOpen()" aria-controls="mainNav" aria-label="Afficher le menu">
+      <i class="bi fs-3 text-white" [class]="menuOpen() ? 'bi-x-lg' : 'bi-list'"></i>
+    </button>
+
+    <div id="mainNav" class="collapse navbar-collapse" [class.show]="menuOpen()">
+      <ul class="navbar-nav me-auto ms-lg-4 gap-lg-1 mt-3 mt-lg-0">
+        @for (link of links; track link.path) {
+          <li class="nav-item">
+            <a class="nav-link" [routerLink]="link.path" routerLinkActive="active"
+               [routerLinkActiveOptions]="{ exact: link.exact }" (click)="menuOpen.set(false)">
+              <i class="bi me-2" [class]="link.icon"></i>{{ link.label }}
+            </a>
+          </li>
+        }
+      </ul>
+      <button type="button" class="btn btn-theme my-3 my-lg-0" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'light' ? 'Activer le thème sombre' : 'Activer le thème clair'">
+        <i class="bi" [class]="theme.theme() === 'light' ? 'bi-moon-stars-fill' : 'bi-sun-fill'"></i>
+        <span class="ms-2">{{ theme.theme() === 'light' ? 'Sombre' : 'Clair' }}</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4 py-lg-5">
+  <router-outlet />
+</main>
+
+<footer class="container pb-4 small text-body-secondary text-center">
+  EBank · Angular + Spring Cloud Gateway (8888) · Microservices &amp; IA agentique
+</footer>

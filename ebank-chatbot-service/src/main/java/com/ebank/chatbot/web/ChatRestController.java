@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -25,6 +26,17 @@ public class ChatRestController {
                              @RequestParam(value = "conversationId", defaultValue = DEFAULT_CONVERSATION_ID)
                              String conversationId) {
         return new ChatResponse(conversationId, ebankAiAgent.chat(query, conversationId));
+    }
+
+    /**
+     * Reponse en streaming (texte brut envoye par morceaux, transfert "chunked").
+     * Exemple : GET /api/chat/stream?query=Liste%20des%20clients&conversationId=abc
+     */
+    @GetMapping(value = "/stream", produces = "text/plain;charset=UTF-8")
+    public Flux<String> stream(@RequestParam("query") String query,
+                               @RequestParam(value = "conversationId", defaultValue = DEFAULT_CONVERSATION_ID)
+                               String conversationId) {
+        return ebankAiAgent.stream(query, conversationId);
     }
 
     @PostMapping
