@@ -3,17 +3,21 @@ package com.ebank.account.services;
 import com.ebank.account.clients.CustomerRestClient;
 import com.ebank.account.entities.AccountOperation;
 import com.ebank.account.entities.BankAccount;
+import com.ebank.account.enums.OperationCategory;
 import com.ebank.account.enums.OperationType;
+import com.ebank.account.events.OperationEvent;
 import com.ebank.account.dto.AccountOperationDto;
 import com.ebank.account.dto.BankAccountDto;
 import com.ebank.account.dto.BankAccountRequest;
 import com.ebank.account.repositories.AccountOperationRepository;
 import com.ebank.account.repositories.BankAccountRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -26,13 +30,16 @@ public class BankAccountService {
     private final BankAccountRepository bankAccountRepository;
     private final AccountOperationRepository accountOperationRepository;
     private final CustomerRestClient customerRestClient;
+    private final ApplicationEventPublisher events;
 
     public BankAccountService(BankAccountRepository bankAccountRepository,
                               AccountOperationRepository accountOperationRepository,
-                              CustomerRestClient customerRestClient) {
+                              CustomerRestClient customerRestClient,
+                              ApplicationEventPublisher events) {
         this.bankAccountRepository = bankAccountRepository;
         this.accountOperationRepository = accountOperationRepository;
         this.customerRestClient = customerRestClient;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -66,24 +73,49 @@ public class BankAccountService {
     }
 
     public BankAccount debit(String accountId, double amount, String description) {
+        return debit(accountId, amount, description, OperationCategory.WITHDRAWAL, null);
+    }
+
+    public BankAccount credit(String accountId, double amount, String description) {
+        return credit(accountId, amount, description, OperationCategory.DEPOSIT, null);
+    }
+
+    private BankAccount debit(String accountId, double amount, String description,
+                              OperationCategory category, String transferId) {
         checkAmount(amount);
         BankAccount account = getAccount(accountId);
         if (account.getBalance() < amount) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance not sufficient");
         }
-        accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
+        AccountOperation operation = accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
                 OperationType.DEBIT, description, account));
         account.setBalance(account.getBalance() - amount);
-        return bankAccountRepository.save(account);
+        BankAccount saved = bankAccountRepository.save(account);
+        publish(operation, account, category, transferId);
+        return saved;
     }
 
-    public BankAccount credit(String accountId, double amount, String description) {
+    private BankAccount credit(String accountId, double amount, String description,
+                               OperationCategory category, String transferId) {
         checkAmount(amount);
         BankAccount account = getAccount(accountId);
-        accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
+        AccountOperation operation = accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
                 OperationType.CREDIT, description, account));
         account.setBalance(account.getBalance() + amount);
-        return bankAccountRepository.save(account);
+        BankAccount saved = bankAccountRepository.save(account);
+        publish(operation, account, category, transferId);
+        return saved;
+    }
+
+    /**
+     * Evenement applicatif, transmis a Kafka seulement apres le commit (OperationEventPublisher) :
+     * si la transaction echoue (ex. virement dont le credit echoue), aucun evenement ne part.
+     */
+    private void publish(AccountOperation operation, BankAccount account, OperationCategory category, String transferId) {
+        Instant date = operation.getOperationDate() != null ? operation.getOperationDate().toInstant() : Instant.now();
+        events.publishEvent(new OperationEvent(UUID.randomUUID().toString(), operation.getId(), account.getId(),
+                account.getCustomerId(), operation.getType(), category, operation.getAmount(), account.getCurrency(),
+                transferId, date));
     }
 
     public void transfer(String accountSource, String accountDestination, double amount) {
@@ -91,8 +123,9 @@ public class BankAccountService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Source and destination accounts must be provided and different");
         }
-        debit(accountSource, amount, "Transfer to " + accountDestination);
-        credit(accountDestination, amount, "Transfer from " + accountSource);
+        String transferId = UUID.randomUUID().toString();
+        debit(accountSource, amount, "Transfer to " + accountDestination, OperationCategory.TRANSFER, transferId);
+        credit(accountDestination, amount, "Transfer from " + accountSource, OperationCategory.TRANSFER, transferId);
     }
 
     // ------------------------------------------------------------------

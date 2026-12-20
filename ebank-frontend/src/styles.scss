@@ -1075,3 +1075,102 @@ body {
   background: var(--eb-card-bg);
   box-shadow: var(--eb-card-shadow);
 }
+
+// ---- Phase 5 : activite des comptes en temps reel (analytics-service) ----
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+
+  .live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.live-live {
+    color: #059669;
+    background: rgba(16, 185, 129, 0.14);
+
+    .live-dot {
+      animation: live-pulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  &.live-connecting {
+    color: #d97706;
+    background: rgba(245, 158, 11, 0.15);
+  }
+
+  &.live-offline {
+    color: #64748b;
+    background: rgba(100, 116, 139, 0.14);
+  }
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.live-ticker {
+  padding: 0.6rem 1rem;
+  border-radius: 0.9rem;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 0.9rem;
+  animation: ticker-flash 1.2s ease-out;
+  overflow-wrap: anywhere;
+}
+
+@keyframes ticker-flash {
+  from { background: rgba(16, 185, 129, 0.35); }
+  to { background: rgba(16, 185, 129, 0.1); }
+}
+
+.stat-icon.stat-icon-sm {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.category-list li + li {
+  margin-top: 0.9rem;
+}
+
+.bg-tone-emerald { background-color: #10b981 !important; }
+.bg-tone-rose { background-color: #f43f5e !important; }
+.bg-tone-navy { background-color: #3b82f6 !important; }
+
+// Graphique "Soldes par type de compte" : la carte s'etire, le graphique occupe la hauteur disponible
+.chart-card-body {
+  display: flex;
+  flex-direction: column;
+
+  .chart-box {
+    flex: 1 1 auto;
+    min-height: 240px;
+  }
+}
+
+.balance-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+
+  .legend-swatch {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 0.2rem;
+    margin-right: 0.4rem;
+  }
+}

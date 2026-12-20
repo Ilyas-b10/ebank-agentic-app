@@ -30,6 +30,8 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | ebank-chatbot-service | 8083 | Agent IA (Spring AI, outils MCP, mémoire de conversation), bots |
 | gateway-service | 8888 | Point d'entrée unique, CORS pour `http://localhost:4200`, vérifie le JWT |
 | credit-service | 8084 | Demandes de crédit (H2 fichier) : dépôt, décision du conseiller, statistiques |
+| analytics-service | 8085 | Indicateurs temps réel des opérations : Kafka Streams, REST et SSE (rôle CONSEILLER) |
+| Kafka (docker) | 9092 | Topic `ebank.operations` : un `OperationEvent` par opération (mode KRaft) |
 | Keycloak (docker) | 8080 | Identité OIDC : realm `ebank`, rôles CLIENT / CONSEILLER / SERVICE |
 | ebank-frontend | 4200 | Angular 22 (standalone, signals, Bootstrap 5.3, Chart.js) |
 
@@ -56,6 +58,9 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
 | `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
 | `GET /credit-service/api/credits/stats?from=&to=` | CONSEILLER : en attente, acceptées, refusées, délai moyen dépôt → décision |
+| `GET /analytics-service/api/analytics/summary?from=&to=` | CONSEILLER : opérations, débits, crédits, détail par type, série temporelle, comptes actifs (défaut 24 h, 7 jours max) |
+| `GET /analytics-service/api/analytics/accounts/{accountId}?from=&to=` | CONSEILLER : fenêtres de 1 minute d'un compte (nombre, débits, crédits) |
+| `GET /analytics-service/api/analytics/stream` | CONSEILLER : SSE, un événement `operation` par opération prise en compte |
 
 ## Sécurité (Keycloak, OAuth2 / JWT)
 
@@ -102,6 +107,7 @@ Clients Keycloak :
 | `EBANK_CHATBOT_CLIENT_SECRET` | oui (Keycloak + chatbot) | Secret du client confidentiel `ebank-chatbot` |
 | `EBANK_SERVICE_CLIENT_SECRET` | oui (Keycloak + ebank-service) | Secret du client confidentiel `ebank-service` |
 | `KEYCLOAK_ISSUER_URI` | non | Par défaut `http://localhost:8080/realms/ebank` |
+| `KAFKA_BOOTSTRAP_SERVERS` | non | Par défaut `localhost:9092` (ebank-service, analytics-service) |
 
 Copier `.env.example` en `.env` (non versionné) et choisir des valeurs : `docker compose` le lit automatiquement,
 et les services Spring lisent les mêmes variables dans l'environnement du shell qui les lance.
@@ -125,7 +131,8 @@ $env:EBANK_SERVICE_CLIENT_SECRET = "..."
 mvn -DskipTests install          # une fois, depuis la racine
 ```
 
-0. `docker compose up -d` (Keycloak) : attendre http://localhost:8080/realms/ebank
+0. `docker compose up -d` (Keycloak et Kafka) : attendre http://localhost:8080/realms/ebank et `ebank-kafka`
+   en `healthy` dans `docker compose ps`
 1. `discovery-service` : attendre http://localhost:8761
 2. `config-service`
 3. `customer-service`
@@ -134,6 +141,7 @@ mvn -DskipTests install          # une fois, depuis la racine
 6. `ebank-chatbot-service` (après 3, 4 et 5 : le client MCP se connecte à leurs serveurs au démarrage ; le log doit
    indiquer « 3 pour le client relie »)
 7. `gateway-service`
+8. `analytics-service` (après Kafka : il crée le topic `ebank.operations` s'il n'existe pas)
 
 Le chatbot obtient son jeton client credentials au démarrage : Keycloak doit être prêt avant lui.
 
@@ -206,6 +214,34 @@ Un échange abandonné avant confirmation ne crée aucune demande : le brouillon
   contenant un chiffre) repart au LLM.
 - **Hors périmètre** : le LLM répond par un marqueur, que le code remplace par un texte fixe : le bot gère
   uniquement le dépôt de demandes de crédit par Telegram.
+
+## Kafka et analytics (temps réel)
+
+1. Après chaque dépôt, retrait ou virement **validé** (après le commit de la transaction), ebank-service publie un
+   `OperationEvent` JSON dans le topic `ebank.operations`, avec le compte comme clé : `eventId`, `operationId`,
+   `accountId`, `customerId`, `type` (DEBIT / CREDIT), `category` (DEPOSIT / WITHDRAWAL / TRANSFER), `amount`,
+   `currency`, `transferId` (commun aux deux jambes d'un virement) et `operationDate`.
+   - Une opération refusée ou annulée ne publie rien.
+   - L'envoi est asynchrone : si Kafka est arrêté, l'opération réussit quand même et l'échec est journalisé.
+2. analytics-service (Kafka Streams) agrège les événements par compte, en fenêtres fixes de 1 minute datées par la
+   date de l'opération. Pour chaque fenêtre, il calcule le nombre d'opérations et les cumuls des débits et des
+   crédits, avec le détail dépôts / retraits / virements sortants / entrants.
+   - Les fenêtres sont conservées 7 jours dans un store RocksDB adossé à un topic changelog.
+   - Le service lit ce store pour répondre en REST et pousse un événement SSE après chaque mise à jour.
+3. Le tableau de bord du conseiller affiche le panneau « Activité des comptes » : indicateurs, graphique débits et
+   crédits, répartition par type, comptes les plus actifs et dernière opération.
+   - Il se met à jour tout seul à chaque opération, et les soldes de « Clients et comptes » aussi.
+   - Si le flux SSE est coupé, il se reconnecte automatiquement et se rafraîchit toutes les 15 s en attendant.
+
+Les opérations de démonstration créées au démarrage d'ebank-service sont insérées directement en base et ne passent
+pas par Kafka. Les indicateurs ne comptent donc que les opérations effectuées après le démarrage.
+
+**Remise à zéro des indicateurs.**
+1. Arrêter analytics-service.
+2. Lancer `docker compose down kafka`, puis `docker compose up -d kafka`. Les messages Kafka sont effacés, car le
+   conteneur n'a pas de volume.
+3. Supprimer le dossier `data/analytics-streams` (store local) dans le répertoire de travail d'analytics-service.
+4. Redémarrer analytics-service.
 
 ## Réinitialiser la base de credit-service
 
