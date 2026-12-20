@@ -215,6 +215,21 @@ Un échange abandonné avant confirmation ne crée aucune demande : le brouillon
 - **Hors périmètre** : le LLM répond par un marqueur, que le code remplace par un texte fixe : le bot gère
   uniquement le dépôt de demandes de crédit par Telegram.
 
+## Suivi des demandes par Telegram (extension)
+
+Un chat relié peut consulter le statut de **ses propres** demandes (référence, montant, durée, dépôt, canal,
+statut, date et motif d'une décision) grâce à l'outil MCP `consulterMesDemandes` de credit-service.
+
+- **Même sécurité que le dépôt.** `chatId` est injecté par le code du bot (ToolContext) et n'est jamais fourni par
+  le LLM. Le client est déterminé par la liaison du chat. Un chat non relié reçoit un refus et aucune donnée.
+- **Réponse en texte fixe.** Le texte est produit par credit-service et le bot l'envoie tel quel, sans
+  reformulation par le LLM. Il liste les 10 demandes les plus récentes.
+- **Déclenchement :**
+  - la commande `/demandes` ;
+  - une question claire reconnue par le code (« mes demandes », « où en est ma demande ? », « statut »…), sans
+    passer par le LLM ;
+  - une autre formulation : le LLM appelle l'outil, puis le code remplace sa réponse par le texte de l'outil.
+
 ## Kafka et analytics (temps réel)
 
 1. Après chaque dépôt, retrait ou virement **validé** (après le commit de la transaction), ebank-service publie un

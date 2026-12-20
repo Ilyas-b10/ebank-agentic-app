@@ -97,13 +97,27 @@ class ToolContextInjectingCallbackTest {
                 return "[]";
             }
         };
-        ToolSets sets = new ToolSets(() -> new ToolCallback[]{advisorTool, mcpTool});
+        ToolSets sets = new ToolSets(() -> new ToolCallback[]{advisorTool, mcpTool}, new ClientToolResults());
 
         assertThat(sets.advisorTools()).extracting(t -> t.getToolDefinition().name())
                 .containsExactly("client___customer_server_getAllCustomers");
         assertThat(sets.clientTools()).singleElement().isInstanceOf(ToolContextInjectingCallback.class);
         assertThat(List.copyOf(sets.clientTools())).extracting(t -> t.getToolDefinition().name())
                 .containsExactly("client___credit_server_preparerDemandeCredit");
+    }
+
+    @Test
+    void resultOfEachCallIsRecordedForThatChatUnderTheOriginalToolName() {
+        ClientToolResults results = new ClientToolResults();
+        ToolContextInjectingCallback recorded = new ToolContextInjectingCallback(mcpTool, results);
+
+        String raw = recorded.call("{}", context(42L, 7L));
+
+        assertThat(results.take(42L, "preparerDemandeCredit")).contains(raw);
+        assertThat(results.take(42L, "preparerDemandeCredit")).as("consomme une seule fois").isEmpty();
+        assertThat(results.take(43L, "preparerDemandeCredit")).as("autre chat").isEmpty();
+        recorded.call("{}", null);                                                   // refuse : rien d'enregistre
+        assertThat(results.take(42L, "preparerDemandeCredit")).isEmpty();
     }
 
     private static ToolContext context(long chatId, long messageId) {
