@@ -1,9 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { CreditRequest } from '../../core/models/credit.model';
 import { Customer } from '../../core/models/customer.model';
 import { LoadState } from '../../core/models/state.model';
+import { CreditService } from '../../core/services/credit.service';
 import { CustomerService } from '../../core/services/customer.service';
 import { toErrorMessage } from '../../core/utils/http-error';
 import { ErrorAlert } from '../../shared/error-alert';
@@ -11,11 +14,11 @@ import { Skeleton } from '../../shared/skeleton';
 
 /**
  * Espace client (role CLIENT). Affiche le client relie au compte Keycloak, resolu par le serveur
- * (GET /api/customers/me a partir du jeton). Le depot et le suivi des demandes arrivent en phase 3.
+ * (GET /api/customers/me a partir du jeton), et un resume de ses demandes de credit (GET /api/credits/me).
  */
 @Component({
   selector: 'app-client-home',
-  imports: [Skeleton, ErrorAlert],
+  imports: [RouterLink, Skeleton, ErrorAlert],
   templateUrl: './client-home.html',
 })
 export class ClientHome {
@@ -35,6 +38,25 @@ export class ClientHome {
     ),
     { requireSync: true },
   );
+
+  /** Resume des demandes ; null si credit-service ne repond pas (le profil reste affiche). */
+  private readonly myCredits = toSignal(
+    inject(CreditService).getMine().pipe(catchError(() => of(null as CreditRequest[] | null))),
+    { initialValue: undefined },
+  );
+
+  protected readonly creditSummary = computed(() => {
+    const list = this.myCredits();
+    if (list === undefined) return { status: 'LOADING' as const };
+    if (list === null) return { status: 'ERROR' as const };
+    return {
+      status: 'LOADED' as const,
+      total: list.length,
+      pending: list.filter((c) => c.status === 'EN_ATTENTE').length,
+      accepted: list.filter((c) => c.status === 'ACCEPTEE').length,
+      refused: list.filter((c) => c.status === 'REFUSEE').length,
+    };
+  });
 
   protected retry(): void {
     this.reload$.next();

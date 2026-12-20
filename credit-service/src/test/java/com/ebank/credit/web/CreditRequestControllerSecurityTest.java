@@ -5,6 +5,7 @@ import com.ebank.credit.enums.Channel;
 import com.ebank.credit.security.CurrentClientResolver;
 import com.ebank.credit.security.SecurityConfig;
 import com.ebank.credit.services.CreditRequestService;
+import com.ebank.credit.services.CreditRules;
 import com.ebank.security.KeycloakJwt;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,9 @@ class CreditRequestControllerSecurityTest {
 
     @MockitoBean
     JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    CreditRules rules;
 
     /** Jeton simule, converti exactement comme en production (roles de realm Keycloak). */
     private static RequestPostProcessor token(String username, String role) {
@@ -137,5 +141,21 @@ class CreditRequestControllerSecurityTest {
     void serviceAccountHasNoAccessToCredits() throws Exception {
         mvc.perform(get("/api/credits").with(token("service-account-ebank-chatbot", "SERVICE")))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/credits/rules").with(token("service-account-ebank-chatbot", "SERVICE")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rulesAreReadableByClientAndAdvisorOnly() throws Exception {
+        when(rules.amount()).thenReturn(new CreditRules.Amount(new BigDecimal("5000000")));
+        when(rules.duration()).thenReturn(new CreditRules.Duration(6, 360));
+        mvc.perform(get("/api/credits/rules")).andExpect(status().isUnauthorized());
+        for (var t : List.of(token("client1", "CLIENT"), token("conseiller1", "CONSEILLER"))) {
+            mvc.perform(get("/api/credits/rules").with(t))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.amountMax").value(5000000))
+                    .andExpect(jsonPath("$.durationMin").value(6))
+                    .andExpect(jsonPath("$.durationMax").value(360));
+        }
     }
 }

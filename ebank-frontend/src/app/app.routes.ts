@@ -32,6 +32,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/account-detail/account-detail').then((m) => m.AccountDetail),
   },
   {
+    path: 'credits',
+    title: 'Demandes de crédit · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
+    loadComponent: () => import('./pages/credits/credits').then((m) => m.Credits),
+  },
+  {
     path: 'bot',
     title: 'Assistant IA · EBank',
     canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
@@ -42,6 +48,18 @@ export const routes: Routes = [
     title: 'Mon espace · EBank',
     canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
     loadComponent: () => import('./pages/client-home/client-home').then((m) => m.ClientHome),
+  },
+  {
+    path: 'mes-demandes',
+    title: 'Mes demandes · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/my-credits/my-credits').then((m) => m.MyCredits),
+  },
+  {
+    path: 'mes-demandes/nouvelle',
+    title: 'Nouvelle demande · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/credit-new/credit-new').then((m) => m.CreditNew),
   },
   {
     path: 'acces-refuse',

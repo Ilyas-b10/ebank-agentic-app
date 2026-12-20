@@ -988,3 +988,90 @@ body {
     place-items: center;
   }
 }
+
+/* ---------------------------------------------------------------
+   Demandes de credit (phase 3)
+   --------------------------------------------------------------- */
+.stat-icon.tone-rose {
+  color: #e11d48;
+  background: rgba(225, 29, 72, 0.12);
+}
+
+[data-bs-theme='dark'] .stat-icon.tone-rose {
+  color: #fb7185;
+}
+
+/* Etapes du depot : saisie, confirmation, reference. */
+.credit-steps {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem 0.4rem 0.4rem;
+    border-radius: 999px;
+    background: var(--eb-card-bg);
+    box-shadow: var(--eb-card-shadow);
+    color: var(--bs-secondary-color);
+    font-weight: 500;
+    font-size: 0.9rem;
+
+    span {
+      display: inline-grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: var(--eb-muted-bg);
+      font-weight: 700;
+    }
+
+    &.active {
+      color: var(--bs-body-color);
+
+      span {
+        background: var(--bs-primary);
+        color: #fff;
+      }
+    }
+
+    &.done span {
+      background: var(--eb-emerald);
+      color: #fff;
+    }
+  }
+}
+
+.credit-reference {
+  display: inline-block;
+  padding: 0.6rem 1.5rem;
+  border-radius: 1rem;
+  border: 2px dashed var(--eb-emerald);
+  background: rgba(16, 185, 129, 0.08);
+  font-family: var(--bs-font-monospace);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.decision-reason {
+  max-width: 22rem;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.decision-modal {
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--eb-card-bg);
+  box-shadow: var(--eb-card-shadow);
+}

@@ -1,6 +1,7 @@
 package com.ebank.credit.web;
 
 import com.ebank.credit.dto.CreditRequestDto;
+import com.ebank.credit.dto.CreditRulesDto;
 import com.ebank.credit.dto.CreditStatsDto;
 import com.ebank.credit.dto.DecisionRequest;
 import com.ebank.credit.dto.SubmitCreditRequest;
@@ -9,6 +10,7 @@ import com.ebank.credit.enums.Channel;
 import com.ebank.credit.enums.CreditStatus;
 import com.ebank.credit.security.CurrentClientResolver;
 import com.ebank.credit.services.CreditRequestService;
+import com.ebank.credit.services.CreditRules;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,10 +41,20 @@ public class CreditRequestController {
 
     private final CreditRequestService service;
     private final CurrentClientResolver clientResolver;
+    private final CreditRules rules;
 
-    public CreditRequestController(CreditRequestService service, CurrentClientResolver clientResolver) {
+    public CreditRequestController(CreditRequestService service, CurrentClientResolver clientResolver,
+                                   CreditRules rules) {
         this.service = service;
         this.clientResolver = clientResolver;
+        this.rules = rules;
+    }
+
+    /** CLIENT ou CONSEILLER : bornes de saisie (montant max, duree min/max), pour le formulaire Angular. */
+    @GetMapping("/rules")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
+    public CreditRulesDto rules() {
+        return CreditRulesDto.from(rules);
     }
 
     /** CLIENT : depot depuis Angular. */
