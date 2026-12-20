@@ -1,7 +1,5 @@
 package com.ebank.chatbot.telegram;
 
-import com.ebank.chatbot.agents.EbankAiAgent;
-import com.ebank.chatbot.agents.EbankAiAgent.MessagingApp;
 import com.ebank.chatbot.utils.MessageUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PreDestroy;
@@ -24,7 +22,8 @@ import java.util.concurrent.Executors;
 /**
  * Bot Telegram en long polling (API Bot officielle, sans bibliotheque tierce).
  * Active des que telegram.bot.token (variable TELEGRAM_BOT_TOKEN) est renseigne.
- * conversationId = "telegram-" + id du chat Telegram.
+ * La reponse a chaque message est decidee par TelegramUpdateHandler : liaison, invitation a lier le compte
+ * (chat non relie, sans LLM) ou agent client (chat relie, chatId et message_id injectes via le ToolContext).
  */
 @Component
 // Demarre uniquement si TELEGRAM_BOT_TOKEN est defini (le service demarre sans token)
@@ -34,18 +33,18 @@ public class TelegramBotService {
     private static final Logger log = LoggerFactory.getLogger(TelegramBotService.class);
     private static final int TELEGRAM_MAX_LENGTH = 4000;
 
-    private final EbankAiAgent ebankAiAgent;
+    private final TelegramUpdateHandler handler;
     private final RestClient restClient;
     private final ExecutorService executor = Executors.newFixedThreadPool(8);
 
     private volatile boolean running = false;
     private Thread pollingThread;
 
-    public TelegramBotService(EbankAiAgent ebankAiAgent, @Value("${telegram.bot.token}") String token) {
+    public TelegramBotService(TelegramUpdateHandler handler, @Value("${telegram.bot.token}") String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("TELEGRAM_BOT_TOKEN est vide");
         }
-        this.ebankAiAgent = ebankAiAgent;
+        this.handler = handler;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(10));
@@ -116,17 +115,15 @@ public class TelegramBotService {
         if (text.isBlank() || !message.path("chat").has("id")) {
             return;
         }
+        // Identite du chat et numero du message : lus ici, dans le message Telegram, jamais fournis par le LLM
         long chatId = message.path("chat").path("id").asLong();
+        long messageId = message.path("message_id").asLong();
+        String chatType = message.path("chat").path("type").asText("");
 
         executor.submit(() -> {
             try {
-                if (text.equals("/start")) {
-                    sendMessage(chatId, "Bonjour ! Je suis votre assistant bancaire. "
-                            + "Posez-moi vos questions sur les clients, les comptes et les opérations.");
-                    return;
-                }
                 sendTyping(chatId);
-                String answer = ebankAiAgent.chatForMessagingApp(text, "telegram-" + chatId, MessagingApp.TELEGRAM);
+                String answer = handler.handle(new TelegramUpdateHandler.Incoming(chatId, messageId, chatType, text));
                 sendMessage(chatId, answer);
             } catch (Exception e) {
                 log.error("Error while handling Telegram message", e);

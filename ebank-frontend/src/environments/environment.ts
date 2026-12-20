@@ -16,5 +16,6 @@ export const environment = {
     accounts: '/ebank-service/api/accounts',
     chatStream: '/ebank-chatbot-service/api/chat/stream',
     credits: '/credit-service/api/credits',
+    telegram: '/credit-service/api/telegram',
   },
 };

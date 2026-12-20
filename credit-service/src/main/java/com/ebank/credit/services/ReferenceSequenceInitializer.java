@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Cree le compteur d'une annee dans sa propre transaction (sans effet s'il existe deja). */
 @Component
-class ReferenceSequenceInitializer {
+public class ReferenceSequenceInitializer {
 
     private final ReferenceSequenceRepository repository;
 

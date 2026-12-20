@@ -47,6 +47,10 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `POST /credit-service/api/credits` | CLIENT : dépôt `{"amount":50000,"durationMonths":60}` (201, référence CR-AAAA-NNNN) |
 | `GET /credit-service/api/credits/me` | CLIENT : ses propres demandes |
 | `GET /credit-service/api/credits/rules` | CLIENT ou CONSEILLER : bornes de saisie (montant max, durée min/max) |
+| `POST /credit-service/api/telegram/link-code` | CLIENT : code de liaison Telegram (8 caractères, usage unique, 10 min) |
+| `GET` / `DELETE /credit-service/api/telegram/link` | CLIENT : état de sa liaison Telegram / déliaison |
+| `POST /credit-service/api/telegram/links` | Chatbot uniquement : `/lier CODE` reçu dans le chat `chatId` |
+| `GET /credit-service/api/telegram/links/{chatId}` | Chatbot uniquement : le chat est-il relié ? (`{"linked":true}`, sans donnée client) |
 | `GET /credit-service/api/credits/{id}` | CLIENT (ses demandes uniquement, sinon 403) ou CONSEILLER |
 | `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
 | `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
@@ -77,7 +81,8 @@ Clients Keycloak :
   de la requête : un `clientId` envoyé par l'appelant est ignoré.
 - **Droits** : la gateway exige un JWT valide ; chaque service applique les rôles (`@PreAuthorize`). Un client ne voit que
   ses demandes ; seul le conseiller voit tout, décide et consulte les statistiques. Les serveurs MCP (`/sse`, `/mcp/**`)
-  sont réservés au rôle SERVICE.
+  sont réservés au rôle SERVICE ; celui de credit-service, ainsi que ses endpoints `/api/telegram/links*`, au seul
+  compte de service du chatbot (rôle SERVICE **et** claim `azp = ebank-chatbot`).
 - **Appels internes** :
   - *Feign* (ebank-service → customer-service) : propage le jeton de l'appelant ; sans jeton dans le thread courant
     (outil MCP exécuté ailleurs), utilise le jeton client credentials d'`ebank-service`.
@@ -124,9 +129,10 @@ mvn -DskipTests install          # une fois, depuis la racine
 2. `config-service`
 3. `customer-service`
 4. `ebank-service`
-5. `ebank-chatbot-service` (après 3 et 4 : le client MCP s'y connecte au démarrage)
-6. `gateway-service`
-7. `credit-service` (à tout moment après 1 et 2)
+5. `credit-service`
+6. `ebank-chatbot-service` (après 3, 4 et 5 : le client MCP se connecte à leurs serveurs au démarrage ; le log doit
+   indiquer « 3 pour le client relie »)
+7. `gateway-service`
 
 Le chatbot obtient son jeton client credentials au démarrage : Keycloak doit être prêt avant lui.
 
@@ -156,6 +162,37 @@ Demandes de crédit :
 | CLIENT | `/mes-demandes/nouvelle` | Dépôt en 3 étapes : saisie (bornes lues sur le serveur), récapitulatif à confirmer, référence. Rien n'est envoyé avant la confirmation |
 | CONSEILLER | `/credits` | Toutes les demandes, filtres statut / canal / client / période ; accepter (motif facultatif) ou refuser (motif obligatoire). 409 géré si un autre conseiller a déjà décidé |
 | CONSEILLER | `/` | Section « Demandes de crédit » : en attente, acceptées, refusées, délai moyen, avec filtre de période (7 j, 30 j, année, tout, personnalisée). Les deux canaux sont comptés ensemble |
+
+## Dépôt de crédit par Telegram (MCP)
+
+**Liaison du compte.** Dans « Mon espace » (Angular), la carte Telegram génère un code à usage unique valable
+10 minutes (seule son empreinte SHA-256 est stockée ; 5 essais ratés au plus par chat sur 15 minutes). Le client envoie
+`/lier CODE` au bot : le **code du bot** (pas le LLM) transmet le code et le `chatId` lu dans le message Telegram à
+credit-service, qui enregistre la liaison chat ↔ client (un chat par client, un client par chat).
+
+**Accès selon le canal.**
+
+| Situation | Réponse |
+|---|---|
+| Telegram, chat non relié | Invitation à lier le compte, décidée par le code : ni LLM ni outil, donc aucune donnée bancaire |
+| Telegram, chat relié | Agent client : uniquement les 3 outils de dépôt, qui ne portent que sur le client relié au chat |
+| Telegram, groupe | Refusé : le bot ne répond qu'en conversation privée |
+| Discord | Réponse fixe, sans LLM ni outil : aucune donnée bancaire sur ce canal |
+| Angular `/bot` (CONSEILLER) | Agent conseiller : outils clients et comptes, sans les outils de dépôt |
+
+**Identité injectée par le code.** Spring AI 1.0 ne transmet pas le `ToolContext` aux outils MCP. Le chatbot décore donc
+les outils de dépôt (`ToolContextInjectingCallback`) : `chatId` et `messageId` sont retirés du schéma montré au LLM, puis
+injectés à l'appel depuis le `ToolContext` renseigné par le bot ; une valeur fournie par le LLM est écrasée.
+
+**Brouillon puis confirmation, imposés par credit-service.**
+
+| Outil MCP | Effet |
+|---|---|
+| `preparerDemandeCredit(montant, dureeMois)` | Valide (mêmes règles que le web) et crée un **brouillon**, qui n'est pas une demande (invisible du client, du conseiller et des statistiques). Expire au bout de 15 min |
+| `confirmerDemandeCredit()` | Crée la demande (canal TELEGRAM) et renvoie la référence, **seulement** depuis un message Telegram postérieur au brouillon : le client a vu le récapitulatif et a répondu. Idempotent |
+| `annulerDemandeCredit()` | Supprime le brouillon |
+
+Un échange abandonné avant confirmation ne crée aucune demande : le brouillon expire puis est purgé.
 
 ## Réinitialiser la base de credit-service
 

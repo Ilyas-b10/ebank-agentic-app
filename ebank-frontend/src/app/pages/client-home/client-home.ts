@@ -11,6 +11,7 @@ import { CustomerService } from '../../core/services/customer.service';
 import { toErrorMessage } from '../../core/utils/http-error';
 import { ErrorAlert } from '../../shared/error-alert';
 import { Skeleton } from '../../shared/skeleton';
+import { TelegramLinkCard } from '../../shared/telegram-link-card';
 
 /**
  * Espace client (role CLIENT). Affiche le client relie au compte Keycloak, resolu par le serveur
@@ -18,7 +19,7 @@ import { Skeleton } from '../../shared/skeleton';
  */
 @Component({
   selector: 'app-client-home',
-  imports: [RouterLink, Skeleton, ErrorAlert],
+  imports: [RouterLink, Skeleton, ErrorAlert, TelegramLinkCard],
   templateUrl: './client-home.html',
 })
 export class ClientHome {
