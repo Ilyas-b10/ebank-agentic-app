@@ -46,6 +46,7 @@ avec un assistant IA agentique (MCP), des bots Telegram / Discord et un frontend
 | `GET /customer-service/api/customers/me` | CLIENT : le client relié au compte Keycloak |
 | `POST /credit-service/api/credits` | CLIENT : dépôt `{"amount":50000,"durationMonths":60}` (201, référence CR-AAAA-NNNN) |
 | `GET /credit-service/api/credits/me` | CLIENT : ses propres demandes |
+| `GET /credit-service/api/credits/rules` | CLIENT ou CONSEILLER : bornes de saisie (montant max, durée min/max) |
 | `GET /credit-service/api/credits/{id}` | CLIENT (ses demandes uniquement, sinon 403) ou CONSEILLER |
 | `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
 | `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
@@ -145,6 +146,44 @@ L'URL de la gateway se configure dans `ebank-frontend/src/environments/environme
 Pages : tableau de bord (statistiques et graphique), clients, comptes (filtres) et détail
 avec opérations, assistant IA en streaming (suggestions, historique, conversationId gardé dans
 localStorage). Thème clair / sombre, squelettes de chargement, spinner global (intercepteur HTTP).
+
+Demandes de crédit :
+
+| Rôle | Page | Contenu |
+|---|---|---|
+| CLIENT | `/mon-espace` | Profil et résumé de ses demandes par statut |
+| CLIENT | `/mes-demandes` | Ses demandes (web et Telegram) : référence, montant, durée, canal, statut, motif de décision |
+| CLIENT | `/mes-demandes/nouvelle` | Dépôt en 3 étapes : saisie (bornes lues sur le serveur), récapitulatif à confirmer, référence. Rien n'est envoyé avant la confirmation |
+| CONSEILLER | `/credits` | Toutes les demandes, filtres statut / canal / client / période ; accepter (motif facultatif) ou refuser (motif obligatoire). 409 géré si un autre conseiller a déjà décidé |
+| CONSEILLER | `/` | Section « Demandes de crédit » : en attente, acceptées, refusées, délai moyen, avec filtre de période (7 j, 30 j, année, tout, personnalisée). Les deux canaux sont comptés ensemble |
+
+## Réinitialiser la base de credit-service
+
+credit-service utilise une base H2 en fichier (`jdbc:h2:file:./data/credit-db`), relative au **répertoire de
+travail** du service : `data/` à la racine du projet quand il est lancé depuis IntelliJ, `credit-service/data/`
+avec `mvn spring-boot:run` depuis le module. Ces dossiers sont ignorés par git. Au démarrage sur une base vide,
+les données de démo sont recréées (`credit.demo.enabled=true`) : 4 demandes rattachées à client1 et client2,
+sur les deux canaux (une acceptée, une refusée, deux en attente), et la numérotation repart à `CR-AAAA-0001`.
+
+1. Arrêter credit-service (le fichier est verrouillé tant qu'il tourne).
+2. Supprimer les fichiers de la base :
+
+   ```bash
+   rm -f data/credit-db.* credit-service/data/credit-db.*
+   ```
+
+   ```powershell
+   Remove-Item data\credit-db.*, credit-service\data\credit-db.* -ErrorAction SilentlyContinue
+   ```
+
+3. Redémarrer credit-service, puis vérifier (jeton `$CONSEILLER` obtenu comme dans « Tests rapides ») :
+
+   ```bash
+   curl -H "Authorization: Bearer $CONSEILLER" http://localhost:8888/credit-service/api/credits/stats
+   # -> pending 2, accepted 1, refused 1
+   ```
+
+Les autres services n'ont pas à être redémarrés.
 
 ## Tests rapides
 

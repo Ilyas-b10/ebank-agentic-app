@@ -11,6 +11,7 @@ import { CustomerService } from '../../core/services/customer.service';
 import { ACCOUNT_TYPE_LABELS, formatMoney } from '../../core/utils/format';
 import { toErrorMessage } from '../../core/utils/http-error';
 import { BalanceChart } from '../../shared/balance-chart';
+import { CreditStatsPanel } from '../../shared/credit-stats-panel';
 import { ErrorAlert } from '../../shared/error-alert';
 import { Skeleton } from '../../shared/skeleton';
 
@@ -30,7 +31,7 @@ interface StatCard {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, Skeleton, ErrorAlert, BalanceChart],
+  imports: [RouterLink, DatePipe, Skeleton, ErrorAlert, BalanceChart, CreditStatsPanel],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {

@@ -15,6 +15,8 @@ export function toErrorMessage(error: unknown): string {
         return 'Session expirée ou absente : reconnectez-vous.';
       case 403:
         return `Accès refusé${backendMessage}.`;
+      case 409:
+        return `Conflit${backendMessage} : la ressource a été modifiée entre-temps.`;
       case 404:
         return `Ressource introuvable${backendMessage}. Le microservice est-il bien enregistré dans Eureka ?`;
       case 500:

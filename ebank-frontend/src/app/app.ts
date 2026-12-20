@@ -29,8 +29,10 @@ export class App {
     { path: '/', label: 'Tableau de bord', icon: 'bi-grid-1x2-fill', exact: true, role: 'CONSEILLER' },
     { path: '/customers', label: 'Clients', icon: 'bi-people-fill', exact: false, role: 'CONSEILLER' },
     { path: '/accounts', label: 'Comptes', icon: 'bi-wallet2', exact: false, role: 'CONSEILLER' },
+    { path: '/credits', label: 'Crédits', icon: 'bi-cash-coin', exact: false, role: 'CONSEILLER' },
     { path: '/bot', label: 'Assistant IA', icon: 'bi-robot', exact: false, role: 'CONSEILLER' },
     { path: '/mon-espace', label: 'Mon espace', icon: 'bi-person-badge-fill', exact: false, role: 'CLIENT' },
+    { path: '/mes-demandes', label: 'Mes demandes', icon: 'bi-cash-coin', exact: false, role: 'CLIENT' },
   ];
 
   /** Menu adapte au role de l'utilisateur connecte. */

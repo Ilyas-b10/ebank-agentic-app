@@ -34,11 +34,32 @@
         </div>
         <div class="col-lg-6">
           <div class="card h-100 fade-up" style="--i: 2">
-            <div class="card-body p-4 d-flex flex-column justify-content-center">
-              <h2 class="h6 fw-bold mb-2"><i class="bi bi-cash-coin text-emerald me-2"></i>Demandes de crédit</h2>
-              <p class="text-body-secondary mb-0">
-                Le dépôt d'une demande et le suivi de vos demandes seront disponibles ici très prochainement.
-              </p>
+            <div class="card-body p-4 d-flex flex-column">
+              <h2 class="h6 fw-bold mb-3"><i class="bi bi-cash-coin text-emerald me-2"></i>Demandes de crédit</h2>
+              @let summary = creditSummary();
+              @switch (summary.status) {
+                @case ('LOADING') {
+                  <p class="placeholder-wave mb-3"><span class="placeholder col-8"></span></p>
+                }
+                @case ('ERROR') {
+                  <p class="text-body-secondary small mb-3">Vos demandes sont momentanément indisponibles.</p>
+                }
+                @case ('LOADED') {
+                  @if (summary.total) {
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                      <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis py-2 px-3">{{ summary.pending }} en attente</span>
+                      <span class="badge rounded-pill bg-success-subtle text-success-emphasis py-2 px-3">{{ summary.accepted }} acceptée(s)</span>
+                      <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis py-2 px-3">{{ summary.refused }} refusée(s)</span>
+                    </div>
+                  } @else {
+                    <p class="text-body-secondary mb-3">Vous n'avez encore déposé aucune demande.</p>
+                  }
+                }
+              }
+              <div class="d-flex flex-wrap gap-2 mt-auto">
+                <a routerLink="/mes-demandes/nouvelle" class="btn btn-primary rounded-pill px-4"><i class="bi bi-plus-lg me-1"></i>Nouvelle demande</a>
+                <a routerLink="/mes-demandes" class="btn btn-outline-secondary rounded-pill px-4">Voir mes demandes</a>
+              </div>
             </div>
           </div>
         </div>

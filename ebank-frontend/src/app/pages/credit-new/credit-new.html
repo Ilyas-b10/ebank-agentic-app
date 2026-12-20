@@ -1,0 +1,129 @@
+<header class="page-header fade-up">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-file-earmark-plus text-primary me-2"></i>Nouvelle demande de crédit</h1>
+    <p class="text-body-secondary mb-0">Indiquez le montant et la durée : vous vérifierez le récapitulatif avant l'envoi.</p>
+  </div>
+  <a routerLink="/mes-demandes" class="btn btn-outline-secondary rounded-pill px-4">
+    <i class="bi bi-arrow-left me-1"></i>Mes demandes
+  </a>
+</header>
+
+<ol class="credit-steps fade-up mb-4" style="--i: 1" aria-label="Étapes du dépôt">
+  <li [class.active]="step() === 'FORM'" [class.done]="step() !== 'FORM'"><span>1</span>Saisie</li>
+  <li [class.active]="step() === 'CONFIRM'" [class.done]="step() === 'DONE'"><span>2</span>Confirmation</li>
+  <li [class.active]="step() === 'DONE'"><span>3</span>Référence</li>
+</ol>
+
+@switch (rulesState().status) {
+  @case ('LOADING') {
+    <app-skeleton variant="lines" [count]="3" />
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger les règles de dépôt" [message]="rulesState().errorMessage" (retry)="retryRules()" />
+  }
+  @case ('LOADED') {
+    @let rules = rulesState().data!;
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-6">
+        @switch (step()) {
+          @case ('FORM') {
+            <form class="card fade-up" style="--i: 2" (submit)="$event.preventDefault(); review()" novalidate>
+              <div class="card-body p-4">
+                @if (serverError()) {
+                  <div class="alert alert-danger small" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ serverError() }}</div>
+                }
+                <div class="mb-4">
+                  <label for="amount" class="form-label fw-semibold">Montant (MAD)</label>
+                  <div class="input-group">
+                    <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-lg"
+                           placeholder="ex. 150000" [value]="amountText()" (input)="amountText.set($any($event.target).value)"
+                           [class.is-invalid]="touched() && amountError()" aria-describedby="amount-help" />
+                    <span class="input-group-text">MAD</span>
+                    @if (touched() && amountError()) {
+                      <div class="invalid-feedback">{{ amountError() }}</div>
+                    }
+                  </div>
+                  <div id="amount-help" class="form-text">Jusqu'à {{ formatMoney(rules.amountMax) }}, 2 décimales au plus.</div>
+                </div>
+                <div class="mb-4">
+                  <label for="duration" class="form-label fw-semibold">Durée (mois)</label>
+                  <div class="input-group">
+                    <input id="duration" name="duration" type="number" inputmode="numeric" class="form-control form-control-lg"
+                           [min]="rules.durationMin" [max]="rules.durationMax" step="1" placeholder="ex. 60"
+                           [value]="durationText()" (input)="durationText.set($any($event.target).value)"
+                           [class.is-invalid]="touched() && durationError()" aria-describedby="duration-help" />
+                    <span class="input-group-text">mois</span>
+                    @if (touched() && durationError()) {
+                      <div class="invalid-feedback">{{ durationError() }}</div>
+                    }
+                  </div>
+                  <div id="duration-help" class="form-text">
+                    De {{ rules.durationMin }} à {{ rules.durationMax }} mois.
+                    @if (!durationError()) { Soit {{ formatDuration(duration()!) }}. }
+                  </div>
+                </div>
+                <div class="d-flex justify-content-end">
+                  <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    Vérifier ma demande<i class="bi bi-arrow-right ms-2"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          }
+          @case ('CONFIRM') {
+            <div class="card fade-up" style="--i: 2">
+              <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Confirmez votre demande</h2>
+                <p class="text-body-secondary small mb-4">Vérifiez les informations : la demande n'est enregistrée qu'après votre confirmation.</p>
+                <dl class="row recap mb-4">
+                  <dt class="col-5 text-body-secondary fw-normal">Montant</dt>
+                  <dd class="col-7 fw-bold fs-5 mb-3">{{ formatMoney(amount()!) }}</dd>
+                  <dt class="col-5 text-body-secondary fw-normal">Durée</dt>
+                  <dd class="col-7 fw-semibold mb-3">{{ formatDuration(duration()!) }}</dd>
+                  <dt class="col-5 text-body-secondary fw-normal">Canal</dt>
+                  <dd class="col-7 mb-0"><i class="bi bi-globe2 me-1"></i>Web</dd>
+                </dl>
+                @if (serverError()) {
+                  <div class="alert alert-danger small" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ serverError() }}</div>
+                }
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                  <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="edit()" [disabled]="submitting()">
+                    <i class="bi bi-pencil me-1"></i>Modifier
+                  </button>
+                  <button type="button" class="btn btn-primary rounded-pill px-4" (click)="confirm()" [disabled]="submitting()">
+                    @if (submitting()) {
+                      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Envoi…
+                    } @else {
+                      <i class="bi bi-check2-circle me-1"></i>Confirmer et envoyer
+                    }
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+          @case ('DONE') {
+            @if (created(); as c) {
+              <div class="card fade-up text-center" style="--i: 2">
+                <div class="card-body p-5">
+                  <span class="stat-icon tone-emerald mb-3" style="width: 4rem; height: 4rem; font-size: 2rem"><i class="bi bi-check-lg"></i></span>
+                  <h2 class="h4 fw-bold mb-2">Demande enregistrée</h2>
+                  <p class="text-body-secondary mb-3">Conservez votre référence : elle identifie votre demande auprès de votre conseiller.</p>
+                  <div class="credit-reference mb-3" data-testid="credit-reference">{{ c.reference }}</div>
+                  <p class="small text-body-secondary mb-4">
+                    {{ formatMoney(c.amount) }} sur {{ formatDuration(c.durationMonths) }} · statut : <strong>en attente</strong>
+                  </p>
+                  <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <a routerLink="/mes-demandes" class="btn btn-primary rounded-pill px-4"><i class="bi bi-list-ul me-1"></i>Voir mes demandes</a>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="restart()">
+                      <i class="bi bi-plus-lg me-1"></i>Nouvelle demande
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+}
