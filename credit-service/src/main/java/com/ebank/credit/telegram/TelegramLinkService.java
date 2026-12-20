@@ -92,14 +92,14 @@ public class TelegramLinkService {
         Instant now = clock.instant();
         if (tooManyFailures(chatId, now)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "Trop d'essais : reessayez dans quelques minutes avec un nouveau code");
+                    "Trop d'essais : réessayez dans quelques minutes avec un nouveau code");
         }
         String code = normalize(rawCode);
         Optional<TelegramLinkCode> found = code.length() == CODE_LENGTH ? codes.findByCodeHash(hash(code)) : Optional.empty();
         if (found.isEmpty() || !found.get().usableAt(now)) {
             recordFailure(chatId, now);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Code invalide ou expire : generez-en un nouveau depuis votre espace client");
+                    "Code invalide ou expiré : générez-en un nouveau depuis votre espace client");
         }
         TelegramLinkCode linkCode = found.get();
         linkCode.markUsed(now);

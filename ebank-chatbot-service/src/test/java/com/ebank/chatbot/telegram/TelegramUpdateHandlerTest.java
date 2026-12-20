@@ -91,7 +91,7 @@ class TelegramUpdateHandlerTest {
 
         String reply = handler.handle(msg(21, "oui"));
 
-        assertThat(reply).startsWith("Votre demande de credit est enregistree.").contains("Reference : CR-2026-0010");
+        assertThat(reply).startsWith("Votre demande de crédit est enregistrée.").contains("Référence : CR-2026-0010");
         verify(agent).confirmDraft(CHAT, 21L);
         verify(agent, never()).reply(anyString(), anyLong(), anyLong());
         verify(agent).remember(CHAT, "oui", reply);
@@ -101,10 +101,10 @@ class TelegramUpdateHandlerTest {
     void serverRuleStillApplies() {
         when(credit.isLinked(CHAT)).thenReturn(true);
         when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
-        when(agent.confirmDraft(CHAT, 21L)).thenReturn("REFUS : Confirmation refusee : nouveau message requis");
+        when(agent.confirmDraft(CHAT, 21L)).thenReturn("REFUS : Confirmation refusée : nouveau message requis");
 
         assertThat(handler.handle(msg(21, "Oui, je confirme !")))
-                .isEqualTo("La demande n'a pas pu etre enregistree : Confirmation refusee : nouveau message requis");
+                .isEqualTo("La demande n'a pas pu être enregistrée : Confirmation refusée : nouveau message requis");
     }
 
     @Test
@@ -170,7 +170,7 @@ class TelegramUpdateHandlerTest {
         String reply = handler.handle(msg(27, "Donne-moi la liste des clients et leurs comptes"));
 
         assertThat(reply).isEqualTo(TelegramReplies.OUT_OF_SCOPE)
-                .startsWith("Je gere uniquement le depot et le suivi de vos demandes de credit par Telegram.");
+                .startsWith("Je gère uniquement le dépôt et le suivi de vos demandes de crédit par Telegram.");
         verify(agent).replaceLastReply(CHAT, TelegramReplies.OUT_OF_SCOPE);
     }
 

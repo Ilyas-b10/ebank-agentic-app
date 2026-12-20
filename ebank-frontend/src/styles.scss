@@ -888,13 +888,40 @@ body {
     font-size: 0.85em;
   }
 
+  // Tableaux des reponses : jamais de debordement, le texte revient a la ligne dans les cellules
+  // filet de securite seulement : avec le retour a la ligne, le tableau tient dans la bulle
+  .table-responsive {
+    overflow-x: auto;
+  }
+
   .md-table {
     --bs-table-bg: transparent;
+    width: 100%;
     font-size: 0.85rem;
     margin: 0.25rem 0 0.5rem;
 
-    th {
+    th,
+    td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      padding: 0.3rem 0.4rem;
+      vertical-align: top;
+    }
+
+    td.md-num {
       white-space: nowrap;
+      overflow-wrap: normal;
+      text-align: right;
+    }
+
+    @include media-breakpoint-down(sm) {
+      font-size: 0.72rem;
+
+      th,
+      td {
+        padding: 0.2rem 0.25rem;
+      }
     }
   }
 
@@ -1172,5 +1199,26 @@ body {
     height: 0.7rem;
     border-radius: 0.2rem;
     margin-right: 0.4rem;
+  }
+}
+
+// ---- Phase 7 : une bulle de l'assistant qui contient un tableau utilise toute la largeur du chat ----
+.bubble {
+  min-width: 0;
+}
+
+.bubble-bot:has(.md-table) {
+  max-width: min(100%, 64rem);
+  flex: 1 1 auto;
+
+  @include media-breakpoint-down(sm) {
+    padding: 0.6rem 0.6rem 0.4rem;
+  }
+}
+
+// sur telephone, l'avatar laisse sa place au tableau
+@include media-breakpoint-down(sm) {
+  .msg-row:has(.md-table) .bot-avatar {
+    display: none;
   }
 }

@@ -15,16 +15,16 @@ import java.util.regex.Pattern;
 final class TelegramReplies {
 
     static final String OUT_OF_SCOPE = """
-            Je gere uniquement le depot et le suivi de vos demandes de credit par Telegram. Je n'ai acces a aucune \
-            autre information bancaire (clients, comptes, soldes, operations).
-            Pour deposer une demande, indiquez le montant souhaite (en MAD) et la duree (en mois). \
+            Je gère uniquement le dépôt et le suivi de vos demandes de crédit par Telegram. Je n'ai accès à aucune \
+            autre information bancaire (clients, comptes, soldes, opérations).
+            Pour déposer une demande, indiquez le montant souhaité (en MAD) et la durée (en mois). \
             Pour suivre vos demandes, envoyez /demandes.""";
 
-    static final String STATUS_UNAVAILABLE = "Le suivi de vos demandes est momentanement indisponible. "
-            + "Reessayez dans quelques instants ou consultez votre espace client.";
+    static final String STATUS_UNAVAILABLE = "Le suivi de vos demandes est momentanément indisponible. "
+            + "Réessayez dans quelques instants ou consultez votre espace client.";
 
-    static final String CANCELLED = "C'est note : la demande est abandonnee, rien n'a ete enregistre. "
-            + "Vous pouvez en deposer une nouvelle quand vous voulez.";
+    static final String CANCELLED = "C'est noté : la demande est abandonnée, rien n'a été enregistré. "
+            + "Vous pouvez en déposer une nouvelle quand vous voulez.";
 
     private static final Pattern REFERENCE = Pattern.compile("CR-\\d{4}-\\d{4,}");
     private static final Pattern REFUSAL = Pattern.compile("REFUS : (.*)", Pattern.DOTALL);
@@ -33,20 +33,20 @@ final class TelegramReplies {
     }
 
     static String recap(PendingDraft draft) {
-        return "Recapitulatif de votre demande de credit (pas encore enregistree) :\n"
+        return "Récapitulatif de votre demande de crédit (pas encore enregistrée) :\n"
                 + "- Montant : " + money(draft.amount()) + "\n"
-                + "- Duree : " + duration(draft.durationMonths()) + "\n\n"
-                + "Confirmez-vous cette demande ? Repondez « oui » pour l'enregistrer ou « non » pour l'abandonner.";
+                + "- Durée : " + duration(draft.durationMonths()) + "\n\n"
+                + "Confirmez-vous cette demande ? Répondez « oui » pour l'enregistrer ou « non » pour l'abandonner.";
     }
 
     /** Accuse d'enregistrement a partir du texte de l'outil confirmerDemandeCredit (reference renvoyee par le serveur). */
     static String confirmed(String toolResult, PendingDraft draft) {
         Matcher ref = REFERENCE.matcher(toolResult);
         if (!toolResult.startsWith("REFUS") && ref.find()) {
-            return "Votre demande de credit est enregistree.\n"
-                    + "Reference : " + ref.group() + "\n"
-                    + "Montant : " + money(draft.amount()) + ", duree : " + duration(draft.durationMonths()) + ".\n"
-                    + "Elle est en attente d'etude par un conseiller ; vous pouvez suivre son statut dans votre espace client.";
+            return "Votre demande de crédit est enregistrée.\n"
+                    + "Référence : " + ref.group() + "\n"
+                    + "Montant : " + money(draft.amount()) + ", durée : " + duration(draft.durationMonths()) + ".\n"
+                    + "Elle est en attente d'étude par un conseiller. Pour suivre son statut, envoyez /demandes.";
         }
         return refused(toolResult);
     }
@@ -54,7 +54,7 @@ final class TelegramReplies {
     static String refused(String toolResult) {
         Matcher m = REFUSAL.matcher(toolResult);
         String reason = m.find() ? m.group(1).trim() : "erreur inattendue";
-        return "La demande n'a pas pu etre enregistree : " + reason;
+        return "La demande n'a pas pu être enregistrée : " + reason;
     }
 
     static String money(BigDecimal amount) {

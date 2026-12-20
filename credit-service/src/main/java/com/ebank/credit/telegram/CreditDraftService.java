@@ -67,14 +67,14 @@ public class CreditDraftService {
         requireMessageId(messageId);
         Instant now = clock.instant();
         CreditDraft draft = drafts.findForUpdate(chatId).orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.CONFLICT, "Aucun brouillon en cours : preparez d'abord la demande (montant et duree)"));
+                HttpStatus.CONFLICT, "Aucun brouillon en cours : préparez d'abord la demande (montant et durée)"));
         if (draft.getConfirmedReference() != null) {
             return new Confirmation(draft.getConfirmedReference(), draft.getAmount(), draft.getDurationMonths(), true);
         }
         if (draft.expiredAt(now)) {
             drafts.delete(draft);
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Le brouillon a expire sans confirmation : aucune demande n'a ete creee, recommencez");
+                    "Le brouillon a expiré sans confirmation : aucune demande n'a été créée, recommencez");
         }
         if (!draft.getClientId().equals(clientId)) {
             drafts.delete(draft);
@@ -82,7 +82,7 @@ public class CreditDraftService {
         }
         if (messageId <= draft.getSourceMessageId()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Confirmation refusee : le client doit d'abord voir le recapitulatif puis confirmer "
+                    "Confirmation refusée : le client doit d'abord voir le récapitulatif puis confirmer "
                             + "explicitement dans un nouveau message");
         }
         CreditRequest created = credits.submit(clientId, draft.getAmount(), draft.getDurationMonths(), Channel.TELEGRAM);
@@ -126,7 +126,7 @@ public class CreditDraftService {
 
     private Long linkedClient(Long chatId) {
         return links.clientIdOfChat(chatId).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                "Compte Telegram non relie : le client doit d'abord lier son compte depuis son espace client EBank"));
+                "Compte Telegram non relié : le client doit d'abord lier son compte depuis son espace client EBank"));
     }
 
     private static void requireMessageId(Long messageId) {

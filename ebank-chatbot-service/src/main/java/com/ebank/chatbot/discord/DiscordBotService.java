@@ -32,9 +32,9 @@ public class DiscordBotService extends ListenerAdapter {
 
     private static final Logger log = LoggerFactory.getLogger(DiscordBotService.class);
     static final String NO_BANK_DATA = """
-            Pour votre securite, l'assistant bancaire n'est pas disponible sur Discord : aucune donnee bancaire n'y est accessible.
-            Pour deposer une demande de credit, reliez votre compte Telegram depuis votre espace client EBank \
-            (Mon espace, carte Telegram), puis ecrivez au bot EBank sur Telegram.""";
+            Pour votre sécurité, l'assistant bancaire n'est pas disponible sur Discord : aucune donnée bancaire n'y est accessible.
+            Pour déposer ou suivre une demande de crédit, reliez votre compte Telegram depuis votre espace client EBank \
+            (Mon espace, carte Telegram), puis écrivez au bot EBank sur Telegram.""";
 
     private final String token;
     private JDA jda;
