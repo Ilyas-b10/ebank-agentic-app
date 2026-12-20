@@ -21,8 +21,11 @@ import java.util.regex.Pattern;
  *   <li>chat non relie : invitation a lier le compte, sans LLM ni outil, donc sans aucune donnee bancaire ;</li>
  *   <li>chat relie, brouillon en attente et reponse claire « oui » / « non » : le code appelle directement l'outil MCP
  *       de confirmation ou d'annulation (sans LLM) ; credit-service exige toujours un message posterieur au brouillon ;</li>
+ *   <li>chat relie, /demandes ou demande de suivi claire (« mes demandes », « statut »...) : le code appelle directement
+ *       l'outil MCP consulterMesDemandes et envoie tel quel son texte fixe (seules les demandes du client relie) ;</li>
  *   <li>chat relie, autre message : agent client (chatId injecte via ToolContext). Si ce message a produit un brouillon,
- *       le recapitulatif et la question de confirmation envoyes sont des textes fixes ; une reponse hors perimetre aussi.</li>
+ *       le recapitulatif et la question de confirmation envoyes sont des textes fixes ; une reponse hors perimetre aussi,
+ *       ainsi que le suivi si le LLM a appele consulterMesDemandes.</li>
  * </ul>
  */
 @Component
@@ -42,11 +45,11 @@ public class TelegramUpdateHandler {
 
     static final String WELCOME_LINKED = """
             Bonjour ! Votre compte est relie. Je peux vous aider a deposer une demande de credit : \
-            indiquez le montant souhaite (en MAD) et la duree (en mois).""";
+            indiquez le montant souhaite (en MAD) et la duree (en mois). Pour suivre vos demandes, envoyez /demandes.""";
 
     static final String LINKED = """
             Compte relie avec succes. Vous pouvez maintenant deposer une demande de credit : \
-            indiquez le montant souhaite (en MAD) et la duree (en mois).""";
+            indiquez le montant souhaite (en MAD) et la duree (en mois). Pour suivre vos demandes, envoyez /demandes.""";
 
     static final String LINK_USAGE = "Envoyez /lier suivi du code affiche dans votre espace client, par exemple : /lier ABCD2345";
 
@@ -82,6 +85,9 @@ public class TelegramUpdateHandler {
                 if (name.equals("lier")) {
                     return link(in.chatId(), args);
                 }
+                if (name.equals("demandes")) {
+                    return creditService.isLinked(in.chatId()) ? status(in.chatId(), in.messageId(), text) : NOT_LINKED;
+                }
             }
             if (!creditService.isLinked(in.chatId())) {
                 return NOT_LINKED;
@@ -110,7 +116,17 @@ public class TelegramUpdateHandler {
             }
         }
 
+        if (StatusIntent.matches(text)) {
+            return status(chatId, messageId, text);
+        }
+
         String reply = agent.reply(text, chatId, messageId);
+        Optional<String> statusText = agent.statusCalledByTheLlm(chatId);
+        if (statusText.isPresent()) {
+            String fixed = statusReply(statusText.get());
+            agent.replaceLastReply(chatId, fixed);
+            return fixed;
+        }
         Optional<PendingDraft> draftOfThisMessage = creditService.pendingDraft(chatId)
                 .filter(d -> d.sourceMessageId() == messageId);
         String fixed = draftOfThisMessage.map(TelegramReplies::recap)
@@ -121,6 +137,17 @@ public class TelegramUpdateHandler {
             return fixed;
         }
         return reply;
+    }
+
+    /** Suivi des demandes : texte fixe de credit-service envoye tel quel. */
+    private String status(long chatId, long messageId, String text) {
+        String reply = statusReply(agent.requestStatus(chatId, messageId));
+        agent.remember(chatId, text, reply);
+        return reply;
+    }
+
+    private static String statusReply(String toolResult) {
+        return toolResult.startsWith("REFUS") ? TelegramReplies.STATUS_UNAVAILABLE : toolResult;
     }
 
     private String link(long chatId, String code) {

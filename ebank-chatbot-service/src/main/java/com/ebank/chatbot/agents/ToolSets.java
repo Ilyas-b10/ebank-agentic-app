@@ -15,7 +15,7 @@ import java.util.Set;
  * <ul>
  *   <li>conseiller (/api/chat, role CONSEILLER) : outils de customer-service et d'ebank-service, sans les outils
  *       du depot Telegram ;</li>
- *   <li>client relie (bots) : UNIQUEMENT les outils de credit-service, decores pour que chatId et messageId
+ *   <li>client relie (bots) : UNIQUEMENT les outils de credit-service (depot et suivi des demandes), decores pour que chatId et messageId
  *       viennent du code du bot (ToolContext) et jamais du LLM.</li>
  * </ul>
  * Spring AI prefixe le nom des outils MCP (« client - connexion_outil ») en gardant les 64 derniers caracteres :
@@ -28,16 +28,16 @@ public class ToolSets {
 
     /** Outils de credit-service reserves au client relie (a garder en phase avec CreditMcpTools). */
     static final Set<String> CLIENT_TOOL_NAMES = Set.of(
-            "preparerDemandeCredit", "confirmerDemandeCredit", "annulerDemandeCredit");
+            "preparerDemandeCredit", "confirmerDemandeCredit", "annulerDemandeCredit", "consulterMesDemandes");
 
     private final List<ToolCallback> advisorTools;
     private final List<ToolCallback> clientTools;
 
-    public ToolSets(ToolCallbackProvider mcpTools) {
+    public ToolSets(ToolCallbackProvider mcpTools, ClientToolResults results) {
         List<ToolCallback> all = Arrays.asList(mcpTools.getToolCallbacks());
         this.advisorTools = all.stream().filter(t -> !isClientTool(t)).toList();
         this.clientTools = all.stream().filter(ToolSets::isClientTool)
-                .<ToolCallback>map(ToolContextInjectingCallback::new)
+                .<ToolCallback>map(t -> new ToolContextInjectingCallback(t, results))
                 .toList();
         if (clientTools.size() != CLIENT_TOOL_NAMES.size()) {
             log.warn("Outils du depot Telegram incomplets ({} / {}) : credit-service est-il demarre ?",

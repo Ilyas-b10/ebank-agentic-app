@@ -1,6 +1,7 @@
 package com.ebank.credit.mcp;
 
 import com.ebank.credit.telegram.CreditDraftService;
+import com.ebank.credit.telegram.CreditStatusService;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -12,7 +13,7 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
- * Outils MCP du depot Telegram, appeles uniquement par le chatbot (role SERVICE + azp ebank-chatbot).
+ * Outils MCP du depot et du suivi des demandes par Telegram, appeles uniquement par le chatbot (role SERVICE + azp ebank-chatbot).
  * <p>
  * chatId et messageId sont INJECTES par le code du chatbot a partir du message Telegram (Spring AI ToolContext) :
  * le chatbot les retire du schema montre au LLM et ecrase toute valeur que celui-ci fournirait. Le client est
@@ -28,9 +29,11 @@ public class CreditMcpTools {
     public static final String MESSAGE_ID = "messageId";
 
     private final CreditDraftService drafts;
+    private final CreditStatusService status;
 
-    public CreditMcpTools(CreditDraftService drafts) {
+    public CreditMcpTools(CreditDraftService drafts, CreditStatusService status) {
         this.drafts = drafts;
+        this.status = status;
     }
 
     @Tool(description = """
@@ -74,6 +77,16 @@ public class CreditMcpTools {
         return run(() -> drafts.cancel(chatId)
                 ? "BROUILLON ANNULE : aucune demande n'a ete creee."
                 : "Aucun brouillon en cours : rien a annuler.");
+    }
+
+    @Tool(description = """
+            Renvoie le statut des demandes de credit du client relie a ce chat (reference, montant, duree, statut, \
+            motif si refusee). Uniquement ses propres demandes. A appeler des que le client demande ou en sont ses \
+            demandes, leur statut ou un suivi. Le systeme envoie lui-meme le texte renvoye au client.""")
+    public String consulterMesDemandes(
+            @ToolParam(description = "Fourni automatiquement par le systeme") Long chatId,
+            @ToolParam(description = "Fourni automatiquement par le systeme") Long messageId) {
+        return run(() -> status.statusText(chatId));
     }
 
     private static String run(Supplier<String> action) {

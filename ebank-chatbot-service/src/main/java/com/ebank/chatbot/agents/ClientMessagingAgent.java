@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static com.ebank.chatbot.agents.ToolContextInjectingCallback.CHAT_ID;
 import static com.ebank.chatbot.agents.ToolContextInjectingCallback.MESSAGE_ID;
@@ -33,11 +34,16 @@ public class ClientMessagingAgent {
     /** Reponse attendue du LLM pour toute demande hors perimetre ; le code la remplace par un texte fixe. */
     public static final String OUT_OF_SCOPE_MARKER = "HORS_PERIMETRE";
 
+    static final String STATUS_TOOL = "consulterMesDemandes";
+
     static final String SYSTEM_PROMPT = """
             Tu es l'assistant EBank d'un client identifie : son compte Telegram est relie a son espace client.
-            Ta seule mission : l'aider a deposer une demande de credit.
+            Ta mission : l'aider a deposer une demande de credit et a suivre ses demandes.
 
-            Hors perimetre : pour TOUTE demande qui ne vise pas a deposer une demande de credit (liste de clients, \
+            Suivi : si le client demande ou en sont ses demandes, leur statut ou une reponse, appelle consulterMesDemandes. \
+            Le systeme envoie lui-meme le resultat au client : reponds seulement « OK ».
+
+            Hors perimetre : pour TOUTE demande qui ne vise ni a deposer ni a suivre une demande de credit (liste de clients, \
             comptes, soldes, operations, virements, questions generales...), reponds exactement et uniquement : \
             HORS_PERIMETRE
 
@@ -64,10 +70,13 @@ public class ClientMessagingAgent {
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
     private final ToolSets toolSets;
+    private final ClientToolResults toolResults;
 
-    public ClientMessagingAgent(ChatClient.Builder builder, ToolSets toolSets, ChatMemory chatMemory) {
+    public ClientMessagingAgent(ChatClient.Builder builder, ToolSets toolSets, ChatMemory chatMemory,
+                                ClientToolResults toolResults) {
         this.chatMemory = chatMemory;
         this.toolSets = toolSets;
+        this.toolResults = toolResults;
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultToolCallbacks(toolSets.clientTools())
@@ -83,6 +92,7 @@ public class ClientMessagingAgent {
      *                  confirmation vienne d'un message posterieur au brouillon
      */
     public String reply(String text, long chatId, long messageId) {
+        toolResults.clear(chatId);
         return chatClient.prompt(text)
                 .toolContext(Map.of(CHAT_ID, chatId, MESSAGE_ID, messageId))
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(chatId)))
@@ -93,6 +103,16 @@ public class ClientMessagingAgent {
     /** Appel direct, par le code, de l'outil MCP confirmerDemandeCredit (texte renvoye par le serveur). */
     public String confirmDraft(long chatId, long messageId) {
         return callClientTool("confirmerDemandeCredit", chatId, messageId);
+    }
+
+    /** Appel direct, par le code, de l'outil MCP consulterMesDemandes (texte fixe produit par credit-service). */
+    public String requestStatus(long chatId, long messageId) {
+        return callClientTool(STATUS_TOOL, chatId, messageId);
+    }
+
+    /** Texte de consulterMesDemandes si le LLM l'a appele pendant le dernier reply() de ce chat. */
+    public Optional<String> statusCalledByTheLlm(long chatId) {
+        return toolResults.take(chatId, STATUS_TOOL).map(ClientMessagingAgent::toolText);
     }
 
     /** Appel direct, par le code, de l'outil MCP annulerDemandeCredit. */

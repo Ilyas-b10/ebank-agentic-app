@@ -170,8 +170,70 @@ class TelegramUpdateHandlerTest {
         String reply = handler.handle(msg(27, "Donne-moi la liste des clients et leurs comptes"));
 
         assertThat(reply).isEqualTo(TelegramReplies.OUT_OF_SCOPE)
-                .startsWith("Je gere uniquement le depot de demandes de credit par Telegram.");
+                .startsWith("Je gere uniquement le depot et le suivi de vos demandes de credit par Telegram.");
         verify(agent).replaceLastReply(CHAT, TelegramReplies.OUT_OF_SCOPE);
+    }
+
+    // ------------------------------------------------------------------ suivi des demandes (phase 6)
+
+    private static final String STATUS = "Votre demande de crédit :\n\nCR-2026-0010 — 80 000,00 MAD sur 60 mois";
+
+    @Test
+    void demandesCommandSendsTheFixedStatusTextWithoutTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.requestStatus(CHAT, 30L)).thenReturn(STATUS);
+
+        assertThat(handler.handle(msg(30, "/demandes"))).isEqualTo(STATUS);
+        verify(agent, never()).reply(anyString(), anyLong(), anyLong());
+        verify(agent).remember(CHAT, "/demandes", STATUS);
+    }
+
+    @Test
+    void unlinkedChatGetsNoStatus() {
+        when(credit.isLinked(CHAT)).thenReturn(false);
+
+        assertThat(handler.handle(msg(31, "/demandes"))).isEqualTo(TelegramUpdateHandler.NOT_LINKED);
+        assertThat(handler.handle(msg(32, "Où en est ma demande ?"))).isEqualTo(TelegramUpdateHandler.NOT_LINKED);
+        verifyNoInteractions(agent);
+    }
+
+    @Test
+    void clearFollowUpQuestionIsAnsweredByTheCode() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.requestStatus(CHAT, 33L)).thenReturn(STATUS);
+
+        assertThat(handler.handle(msg(33, "Où en est ma demande ?"))).isEqualTo(STATUS);
+        verify(agent, never()).reply(anyString(), anyLong(), anyLong());
+    }
+
+    @Test
+    void statusRequestedThroughTheLlmIsSentVerbatimNotRephrased() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.reply("Est-ce que le conseiller a regardé mon dossier de prêt ?", CHAT, 34L)).thenReturn("OK, voici vos demandes...");
+        when(agent.statusCalledByTheLlm(CHAT)).thenReturn(Optional.of(STATUS));
+
+        String reply = handler.handle(msg(34, "Est-ce que le conseiller a regardé mon dossier de prêt ?"));
+
+        assertThat(reply).isEqualTo(STATUS);
+        verify(agent).replaceLastReply(CHAT, STATUS);
+    }
+
+    @Test
+    void statusRefusalIsNotShownRaw() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.requestStatus(CHAT, 35L)).thenReturn("REFUS : Compte Telegram non relie");
+
+        assertThat(handler.handle(msg(35, "/demandes"))).isEqualTo(TelegramReplies.STATUS_UNAVAILABLE);
+    }
+
+    @Test
+    void confirmationOfAPendingDraftStillComesFirst() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(credit.pendingDraft(CHAT)).thenReturn(Optional.of(DRAFT));
+        when(agent.confirmDraft(CHAT, 36L)).thenReturn("DEMANDE ENREGISTREE : reference CR-2026-0011");
+
+        assertThat(handler.handle(msg(36, "oui"))).contains("CR-2026-0011");
+        verify(agent, never()).requestStatus(anyLong(), anyLong());
     }
 
     @Test

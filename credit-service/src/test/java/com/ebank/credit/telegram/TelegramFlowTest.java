@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Liaison Telegram et depot en deux temps (brouillon puis confirmation), imposes cote serveur. */
 @DataJpaTest(properties = "spring.cloud.config.enabled=false")
-@Import({TelegramLinkService.class, CreditDraftService.class, CreditRequestService.class, ReferenceGenerator.class,
+@Import({TelegramLinkService.class, CreditDraftService.class, CreditStatusService.class, CreditRequestService.class, ReferenceGenerator.class,
         ReferenceSequenceInitializer.class, TelegramFlowTest.Config.class})
 class TelegramFlowTest {
 
@@ -51,6 +51,8 @@ class TelegramFlowTest {
     @Autowired CreditRequestRepository requests;
     @Autowired CreditDraftRepository draftRepository;
     @Autowired TestClock clock;
+    @Autowired CreditStatusService status;
+    @Autowired CreditRequestService creditRequests;
 
     @BeforeEach
     void reset() {
@@ -249,6 +251,24 @@ class TelegramFlowTest {
         drafts.prepare(CHAT, 30L, new BigDecimal("30000"), 24);
         drafts.cancel(CHAT);
         assertThat(drafts.pending(CHAT)).isEmpty();                                       // annule
+    }
+
+    // ------------------------------------------------------------------ suivi des demandes (phase 6)
+
+    @Test
+    void statusListsOnlyTheRequestsOfTheClientLinkedToTheChat() {
+        assertStatus(() -> status.statusText(CHAT), HttpStatus.FORBIDDEN);                // chat non relie
+        creditRequests.submit(1L, new BigDecimal("80000"), 60, Channel.ANGULAR);
+        creditRequests.submit(2L, new BigDecimal("55555"), 24, Channel.ANGULAR);          // autre client
+        linkClient1();
+        drafts.prepare(CHAT, 10L, new BigDecimal("30000"), 24);                          // brouillon : pas une demande
+
+        String text = status.statusText(CHAT);
+
+        assertThat(status.requestsOfChat(CHAT)).extracting(r -> r.getClientId()).containsOnly(1L);
+        assertThat(text).startsWith("Votre demande de crédit :").contains("80 000,00 MAD sur 60 mois")
+                .doesNotContain("55 555").doesNotContain("30 000");
+        assertStatus(() -> status.statusText(OTHER_CHAT), HttpStatus.FORBIDDEN);
     }
 
     private void linkClient1() {

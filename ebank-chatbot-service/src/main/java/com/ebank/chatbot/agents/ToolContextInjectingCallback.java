@@ -35,9 +35,16 @@ public class ToolContextInjectingCallback implements ToolCallback {
 
     private final ToolCallback delegate;
     private final ToolDefinition definition;
+    private final ClientToolResults results;
 
     public ToolContextInjectingCallback(ToolCallback delegate) {
+        this(delegate, null);
+    }
+
+    /** @param results si non null, recoit le resultat de chaque appel (texte fixe a renvoyer tel quel) */
+    public ToolContextInjectingCallback(ToolCallback delegate, ClientToolResults results) {
         this.delegate = delegate;
+        this.results = results;
         ToolDefinition original = delegate.getToolDefinition();
         this.definition = ToolDefinition.builder()
                 .name(original.name())
@@ -73,7 +80,11 @@ public class ToolContextInjectingCallback implements ToolCallback {
         INJECTED.forEach(arguments::remove);                 // valeur eventuelle du LLM : ignoree
         arguments.put(CHAT_ID, (Long) chatId);
         arguments.put(MESSAGE_ID, (Long) messageId);
-        return delegate.call(arguments.toString());
+        String result = delegate.call(arguments.toString());
+        if (results != null) {
+            results.record((Long) chatId, definition.name(), result);
+        }
+        return result;
     }
 
     static String hideInjectedParameters(String inputSchema) {
