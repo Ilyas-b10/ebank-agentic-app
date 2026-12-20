@@ -11,6 +11,8 @@
 
 <app-credit-stats-panel />
 
+<app-operations-analytics-panel />
+
 <h2 class="h5 fw-bold mb-3 fade-up"><i class="bi bi-wallet2 text-primary me-2"></i>Clients et comptes</h2>
 
 @switch (state().status) {
@@ -44,17 +46,26 @@
 
     <div class="row g-3 g-lg-4 mt-1">
       <div class="col-lg-7">
-        <div class="card h-100 fade-up" style="--i: 5">
-          <div class="card-body p-4">
+        <div class="card h-100 fade-up" style="--i: 5" data-testid="balance-by-type">
+          <div class="card-body p-4 chart-card-body">
             <div class="d-flex align-items-center justify-content-between mb-3">
               <div>
                 <h2 class="h6 fw-bold mb-0">Soldes par type de compte</h2>
                 <span class="small text-body-secondary">Somme des soldes en MAD</span>
               </div>
-              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ chart().labels.length }} types</span>
+              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ chart().rows.length }} {{ chart().rows.length > 1 ? 'types' : 'type' }}</span>
             </div>
             @if (chart().values.length) {
-              <app-balance-chart [labels]="chart().labels" [values]="chart().values" ariaLabel="Soldes par type de compte" />
+              <app-balance-chart [labels]="chart().labels" [values]="chart().values" [colors]="chart().colors" ariaLabel="Soldes par type de compte" />
+              <div class="balance-legend">
+                @for (r of chart().rows; track r.type) {
+                  <div data-testid="balance-type" [attr.data-type]="r.type">
+                    <div class="small fw-semibold"><span class="legend-swatch" [style.background]="r.color"></span>{{ r.label }}</div>
+                    <div class="fw-bold">{{ formatMoney(r.total) }}</div>
+                    <div class="small text-body-secondary">{{ r.count }} compte(s) · {{ r.share }} % du total</div>
+                  </div>
+                }
+              </div>
             } @else {
               <p class="text-body-secondary text-center py-5 mb-0">Aucun compte à afficher.</p>
             }
