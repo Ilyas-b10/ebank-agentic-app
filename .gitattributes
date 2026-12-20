@@ -1,0 +1,2 @@
+# Les scripts shell gardent des fins de ligne LF, meme extraits sous Windows (core.autocrlf=true)
+*.sh text eol=lf
