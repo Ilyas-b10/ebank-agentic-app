@@ -1,0 +1,21 @@
+# Infrastructure locale d'ebank-agentic-app.
+# Les secrets viennent de variables d'environnement (fichier .env non versionne, voir .env.example).
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: ebank-keycloak
+    # start-dev : mode developpement (HTTP, base H2 interne).
+    # --import-realm : importe keycloak/realm-ebank.json au premier demarrage (si le realm n'existe pas).
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Definir KEYCLOAK_ADMIN_PASSWORD (voir .env.example)}
+      KC_HTTP_PORT: 8080
+      KC_HEALTH_ENABLED: "true"
+      # Secrets des clients confidentiels, injectes dans le realm importe (placeholders ${...})
+      EBANK_CHATBOT_CLIENT_SECRET: ${EBANK_CHATBOT_CLIENT_SECRET:?Definir EBANK_CHATBOT_CLIENT_SECRET (voir .env.example)}
+      EBANK_SERVICE_CLIENT_SECRET: ${EBANK_SERVICE_CLIENT_SECRET:?Definir EBANK_SERVICE_CLIENT_SECRET (voir .env.example)}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/realm-ebank.json:/opt/keycloak/data/import/realm-ebank.json:ro

@@ -11,6 +11,10 @@ export function toErrorMessage(error: unknown): string {
         return `Impossible de joindre la gateway (${environment.gatewayUrl}). Vérifiez qu'elle est démarrée et que le CORS autorise http://localhost:4200.`;
       case 400:
         return `Requête invalide${backendMessage}.`;
+      case 401:
+        return 'Session expirée ou absente : reconnectez-vous.';
+      case 403:
+        return `Accès refusé${backendMessage}.`;
       case 404:
         return `Ressource introuvable${backendMessage}. Le microservice est-il bien enregistré dans Eureka ?`;
       case 500:

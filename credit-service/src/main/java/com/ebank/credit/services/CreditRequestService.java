@@ -87,6 +87,23 @@ public class CreditRequestService {
                 amount.setScale(2), durationMonths, channel, now));
     }
 
+    /** Detail d'une demande ; 404 si elle n'existe pas. */
+    @Transactional(readOnly = true)
+    public CreditRequest get(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande " + id + " introuvable"));
+    }
+
+    /** Detail pour un client : 403 si la demande appartient a un autre client. */
+    @Transactional(readOnly = true)
+    public CreditRequest getForClient(Long id, Long clientId) {
+        CreditRequest request = get(id);
+        if (!request.getClientId().equals(clientId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette demande ne vous appartient pas");
+        }
+        return request;
+    }
+
     @Transactional(readOnly = true)
     public List<CreditRequest> findByClient(Long clientId) {
         return repository.findByClientIdOrderBySubmittedAtDesc(clientId);
@@ -119,8 +136,7 @@ public class CreditRequestService {
         if (cleanReason != null && cleanReason.length() > MAX_REASON_LENGTH) {
             throw badRequest("Le motif ne peut pas depasser " + MAX_REASON_LENGTH + " caracteres");
         }
-        CreditRequest request = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande " + id + " introuvable"));
+        CreditRequest request = get(id);
         if (request.getStatus() != CreditStatus.EN_ATTENTE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La demande " + request.getReference() + " a deja ete traitee (" + request.getStatus() + ")");

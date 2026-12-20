@@ -4,6 +4,8 @@ import com.ebank.customer.entities.Customer;
 import com.ebank.customer.services.CustomerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +20,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/customers")
+// Par defaut : conseiller ou compte de service. /me est reserve au role CLIENT.
+@PreAuthorize("hasAnyRole('CONSEILLER', 'SERVICE')")
 public class CustomerRestController {
 
     private final CustomerService customerService;
@@ -29,6 +33,13 @@ public class CustomerRestController {
     @GetMapping
     public List<Customer> getAllCustomers() {
         return customerService.getAllCustomers();
+    }
+
+    /** CLIENT : le client relie au compte Keycloak du jeton (claim preferred_username). */
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('CLIENT')")
+    public Customer me(Authentication authentication) {
+        return customerService.getByKeycloakUsername(authentication.getName());
     }
 
     @GetMapping("/search")

@@ -53,9 +53,25 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
+        <!-- Resource server JWT (Keycloak) + conversion des roles -->
+        <dependency>
+            <groupId>com.ebank</groupId>
+            <artifactId>ebank-security</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Feign : resolution du client relie au compte Keycloak (customer-service /api/customers/me) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -4,15 +4,16 @@ import com.ebank.credit.dto.CreditRequestDto;
 import com.ebank.credit.dto.CreditStatsDto;
 import com.ebank.credit.dto.DecisionRequest;
 import com.ebank.credit.dto.SubmitCreditRequest;
+import com.ebank.credit.entities.CreditRequest;
 import com.ebank.credit.enums.Channel;
 import com.ebank.credit.enums.CreditStatus;
-import com.ebank.credit.security.AccessGuard;
-import com.ebank.credit.security.CurrentUser;
-import com.ebank.credit.security.Role;
+import com.ebank.credit.security.CurrentClientResolver;
 import com.ebank.credit.services.CreditRequestService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,51 +27,71 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.ebank.security.Roles.CONSEILLER;
+
+/**
+ * Demandes de credit. L'identite vient uniquement du JWT : le clientId est resolu cote serveur
+ * (CurrentClientResolver), jamais lu dans la requete.
+ */
 @RestController
 @RequestMapping("/api/credits")
 public class CreditRequestController {
 
     private final CreditRequestService service;
-    private final AccessGuard guard;
+    private final CurrentClientResolver clientResolver;
 
-    public CreditRequestController(CreditRequestService service, AccessGuard guard) {
+    public CreditRequestController(CreditRequestService service, CurrentClientResolver clientResolver) {
         this.service = service;
-        this.guard = guard;
+        this.clientResolver = clientResolver;
     }
 
-    /** CLIENT : depot depuis Angular. Le client est celui de l'identite serveur, jamais celui du corps. */
+    /** CLIENT : depot depuis Angular. */
     @PostMapping
-    public ResponseEntity<CreditRequestDto> submit(@RequestBody SubmitCreditRequest body) {
-        CurrentUser user = guard.require(Role.CLIENT);
+    @PreAuthorize("hasRole('CLIENT')")
+    public ResponseEntity<CreditRequestDto> submit(@RequestBody(required = false) SubmitCreditRequest body,
+                                                   Authentication authentication) {
         if (body == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Corps manquant");
         }
-        var created = service.submit(user.clientId(), body.amount(), body.durationMonths(), Channel.ANGULAR);
+        Long clientId = clientResolver.clientId(authentication);
+        CreditRequest created = service.submit(clientId, body.amount(), body.durationMonths(), Channel.ANGULAR);
         return ResponseEntity.status(HttpStatus.CREATED).body(CreditRequestDto.from(created));
     }
 
     /** CLIENT : ses propres demandes uniquement. */
     @GetMapping("/me")
-    public List<CreditRequestDto> myRequests() {
-        CurrentUser user = guard.require(Role.CLIENT);
-        return service.findByClient(user.clientId()).stream().map(CreditRequestDto::from).toList();
+    @PreAuthorize("hasRole('CLIENT')")
+    public List<CreditRequestDto> myRequests(Authentication authentication) {
+        return service.findByClient(clientResolver.clientId(authentication)).stream()
+                .map(CreditRequestDto::from).toList();
     }
 
     /** CONSEILLER : toutes les demandes, filtrables. */
     @GetMapping
+    @PreAuthorize("hasRole('CONSEILLER')")
     public List<CreditRequestDto> all(@RequestParam(required = false) CreditStatus status,
                                       @RequestParam(required = false) Channel channel,
                                       @RequestParam(required = false) Long clientId,
                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        guard.require(Role.CONSEILLER);
         return service.search(status, channel, clientId, from, to).stream().map(CreditRequestDto::from).toList();
+    }
+
+    /** Detail : le conseiller voit tout, un client seulement ses propres demandes (403 sinon). */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CLIENT', 'CONSEILLER')")
+    public CreditRequestDto one(@PathVariable Long id, Authentication authentication) {
+        boolean advisor = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_" + CONSEILLER));
+        CreditRequest request = advisor ? service.get(id)
+                : service.getForClient(id, clientResolver.clientId(authentication));
+        return CreditRequestDto.from(request);
     }
 
     /** CONSEILLER : accepter ou refuser (motif obligatoire pour un refus). */
     @PutMapping("/{id}/decision")
-    public CreditRequestDto decide(@PathVariable Long id, @RequestBody DecisionRequest body) {
-        guard.require(Role.CONSEILLER);
+    @PreAuthorize("hasRole('CONSEILLER')")
+    public CreditRequestDto decide(@PathVariable Long id, @RequestBody(required = false) DecisionRequest body) {
         if (body == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Corps manquant");
         }
@@ -79,9 +100,9 @@ public class CreditRequestController {
 
     /** CONSEILLER : indicateurs du tableau de bord, filtres par periode de depot. */
     @GetMapping("/stats")
+    @PreAuthorize("hasRole('CONSEILLER')")
     public CreditStatsDto stats(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        guard.require(Role.CONSEILLER);
         return service.stats(from, to);
     }
 }
