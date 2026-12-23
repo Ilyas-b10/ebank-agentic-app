@@ -50,6 +50,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/client-home/client-home').then((m) => m.ClientHome),
   },
   {
+    path: 'mes-comptes',
+    title: 'Mes comptes · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/my-accounts/my-accounts').then((m) => m.MyAccounts),
+  },
+  {
     path: 'mes-demandes',
     title: 'Mes demandes · EBank',
     canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],

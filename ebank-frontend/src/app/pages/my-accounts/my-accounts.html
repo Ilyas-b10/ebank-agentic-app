@@ -1,0 +1,121 @@
+<header class="page-header fade-up">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-wallet2 text-primary me-2"></i>Mes comptes</h1>
+    <p class="text-body-secondary mb-0">Vos comptes, leurs soldes et l'historique de vos opérations.</p>
+  </div>
+</header>
+
+@switch (state().status) {
+  @case ('LOADING') {
+    <div class="row g-3 g-lg-4">
+      <div class="col-lg-5"><app-skeleton variant="lines" [count]="5" /></div>
+      <div class="col-lg-7"><app-skeleton variant="table" [count]="6" /></div>
+    </div>
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger vos comptes" [message]="state().errorMessage" (retry)="retry()" />
+  }
+  @case ('LOADED') {
+    @let mine = state().data!;
+    <div class="row g-3 g-lg-4">
+      <div class="col-lg-5">
+        <div class="card stat-card fade-up mb-3" style="--i: 1">
+          <div class="card-body p-4 d-flex align-items-center gap-3">
+            <span class="stat-icon tone-emerald"><i class="bi bi-cash-stack"></i></span>
+            <div class="min-w-0">
+              <div class="small text-body-secondary">Solde total ({{ mine.count }} compte{{ mine.count > 1 ? 's' : '' }})</div>
+              <div class="stat-value" data-testid="total-balance">{{ formatMoney(mine.totalBalance, mine.currency) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid gap-3">
+          @for (a of mine.accounts; track a.id; let i = $index) {
+            <button type="button" class="bank-card text-start border-0 fade-up my-account-card" [style.--i]="i + 2"
+                    [class.saving]="a.type === 'SAVING_ACCOUNT'" [class.selected]="a.id === selectedId()"
+                    [attr.aria-pressed]="a.id === selectedId()" (click)="select(a.id)">
+              <div class="d-flex justify-content-between align-items-start">
+                <span class="small text-uppercase ls-wide opacity-75">{{ typeLabels[a.type] }}</span>
+                <span class="font-monospace small opacity-75">{{ shortId(a.id) }}</span>
+              </div>
+              <div class="small opacity-75 mt-3">Solde disponible</div>
+              <div class="bank-card-balance">{{ formatMoney(a.balance, a.currency) }}</div>
+            </button>
+          } @empty {
+            <div class="card"><div class="card-body p-4 text-center text-body-secondary">
+              <i class="bi bi-wallet fs-2 d-block mb-2"></i>Aucun compte n'est ouvert à votre nom.
+            </div></div>
+          }
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card h-100 fade-up" style="--i: 2">
+          <div class="card-body p-4">
+            @switch (history().status) {
+              @case ('LOADING') {
+                <app-skeleton variant="table" [count]="6" />
+              }
+              @case ('ERROR') {
+                <app-error-alert title="Impossible de charger l'historique" [message]="history().errorMessage" (retry)="retryHistory()" />
+              }
+              @case ('LOADED') {
+                @if (history().data; as a) {
+                  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold mb-0">
+                      Historique · {{ typeLabels[a.type] }} <span class="font-monospace text-body-secondary fw-normal">{{ shortId(a.id) }}</span>
+                    </h2>
+                    <div class="btn-group filter-pills" role="group" aria-label="Filtrer les opérations">
+                      @for (f of filters; track f) {
+                        <button type="button" class="btn btn-sm" [class.active]="filter() === f" (click)="filter.set(f)">{{ filterLabels[f] }}</button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="row g-2 mb-3">
+                    <div class="col-6">
+                      <div class="mini-stat rounded-3 border p-2 px-3">
+                        <div class="small text-body-secondary"><i class="bi bi-arrow-down-left text-success me-1"></i>Dépôts</div>
+                        <div class="fw-bold text-success">{{ formatMoney(totals().deposits, a.currency) }}</div>
+                      </div>
+                    </div>
+                    <div class="col-6">
+                      <div class="mini-stat rounded-3 border p-2 px-3">
+                        <div class="small text-body-secondary"><i class="bi bi-arrow-up-right text-danger me-1"></i>Retraits</div>
+                        <div class="fw-bold text-danger">{{ formatMoney(totals().withdrawals, a.currency) }}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <ul class="list-unstyled mb-0 op-list" data-testid="operations">
+                    @for (op of operations(); track op.id) {
+                      <li class="op-item">
+                        <span class="op-icon" [class]="op.type === 'CREDIT' ? 'credit' : 'debit'">
+                          <i class="bi" [class]="op.type === 'CREDIT' ? 'bi-arrow-down-left' : 'bi-arrow-up-right'"></i>
+                        </span>
+                        <div class="flex-grow-1 min-w-0">
+                          <div class="fw-semibold text-truncate">{{ op.description || (op.type === 'CREDIT' ? 'Dépôt' : 'Retrait') }}</div>
+                          <div class="small text-body-secondary">{{ op.operationDate | date: 'dd/MM/yyyy à HH:mm' }}</div>
+                        </div>
+                        <span class="fw-bold text-nowrap" [class]="op.type === 'CREDIT' ? 'text-success' : 'text-danger'">
+                          {{ op.type === 'CREDIT' ? '+' : '−' }}{{ formatMoney(op.amount, a.currency) }}
+                        </span>
+                      </li>
+                    } @empty {
+                      <li class="text-center text-body-secondary py-5">
+                        <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+                        {{ filter() === 'ALL' ? 'Aucune opération sur ce compte.' : 'Aucune opération de ce type.' }}
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="text-center text-body-secondary py-5 mb-0">Sélectionnez un compte.</p>
+                }
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+}

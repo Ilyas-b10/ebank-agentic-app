@@ -1,0 +1,25 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { MyAccount, MyAccounts } from '../models/my-account.model';
+
+/**
+ * Espace client d'ebank-service (/api/accounts/me), via la gateway. Aucun identifiant client n'est envoye :
+ * le serveur resout le client a partir du jeton Keycloak.
+ */
+@Injectable({ providedIn: 'root' })
+export class MyAccountsService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.gatewayUrl + environment.api.myAccounts;
+
+  /** Comptes, soldes et solde total du client connecte. */
+  getMine(): Observable<MyAccounts> {
+    return this.http.get<MyAccounts>(this.baseUrl);
+  }
+
+  /** Un compte du client et son historique (404 si le compte n'est pas le sien). */
+  getAccount(id: string): Observable<MyAccount> {
+    return this.http.get<MyAccount>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+  }
+}
