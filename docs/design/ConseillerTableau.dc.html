@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Conseiller, tableau de bord</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.btn,.chip,.row,.bar,.nav a{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:hover{background:#F0F2FA;border-color:#A9B3F7}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.chip{background:#FFFFFF;color:#474D66;border:1px solid #E1E4EE}
+.chip:hover{background:#F0F2FA;color:#12162B}
+.chip-on,.chip-on:hover{background:#2B3FD6;color:#FFFFFF;border-color:#2B3FD6}
+.row{color:#12162B;text-decoration:none}
+.row:hover{background:#F5F6FA;color:#12162B}
+.row:active{background:#EDEFF5}
+.bar{background:transparent;border:0}
+.bar:hover .seg{opacity:.75}
+.nav a:hover{background:#F0F2FA}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 1160px; display: flex; flex-wrap: wrap; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<aside style="flex: 1 0 224px; box-sizing: border-box; padding: 32px 16px; background: #FFFFFF; border-right: 1px solid #E1E4EE; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px">
+<svg width="32" height="32" viewBox="0 0 80 80" aria-hidden="true"><path fill="#2B3FD6" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path><circle cx="40" cy="40" r="11" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">EBank</span>
+</div>
+<nav class="nav" aria-label="Navigation conseiller" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="ConseillerTableau.dc.html" aria-current="page" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; background: #E9ECFC; color: #2233B5; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"></path></svg>Tableau de bord</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.7.6 2.8 2.4 3 5.5"></path></svg>Clients</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="ConseillerCredits.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"></path></svg>Crédits</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+<div style="margin-top: auto; padding: 0 12px; display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #12162B; color: #FFFFFF; display: grid; place-items: center; font-weight: 600; font-size: 14px">YA</span>
+<div style="line-height: 1.4"><div style="font-weight: 600">Youssef Amrani</div><a href="#" style="font-size: 14px">Se déconnecter</a></div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 32px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Tableau de bord</h1>
+<p style="margin: 4px 0 0; color: #5A6079">Mercredi 23 décembre 2026</p>
+</div>
+<a href="ConseillerCredits.dc.html" class="btn btn-p" style="min-height: 48px; box-sizing: border-box; padding: 12px 24px; border-radius: 8px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Traiter les demandes</a>
+</header>
+
+<section aria-labelledby="h-pending" style="background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-wrap: wrap">
+<div style="flex: 1 1 260px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-right: 1px solid #E1E4EE">
+<h2 id="h-pending" style="margin: 0; font-weight: 600">Demandes en attente</h2>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; line-height: 1.1; letter-spacing: -0.03em">{{ pendingCount }}</div>
+<p style="margin: 0; color: #474D66">La plus ancienne attend depuis <strong style="color: #12162B; font-weight: 600">3 jours</strong>.</p>
+</div>
+<div style="flex: 2 1 480px; min-width: 0; padding: 16px 0">
+<sc-for list="{{ pending }}" as="p" hint-placeholder-count="5">
+<a href="ConseillerCredits.dc.html" class="row" aria-label="{{ p.aria }}" style="min-height: 64px; padding: 8px 24px; display: flex; align-items: center; gap: 16px">
+<span style="flex: 0 0 112px; font-weight: 600">{{ p.ref }}</span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span>{{ p.client }}</span><span style="font-size: 14px; color: #5A6079">{{ p.dur }} · {{ p.channel }}</span></span>
+<span style="flex: 0 0 120px; text-align: right; font-weight: 600; white-space: nowrap">{{ p.amount }} MAD</span>
+<span style="flex: 0 0 120px; display: flex; justify-content: flex-end">
+<sc-if value="{{ p.oldest }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #F2A922; color: #12162B; font-size: 14px; font-weight: 600; white-space: nowrap">{{ p.wait }}</span></sc-if>
+<sc-if value="{{ p.notOldest }}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: #5A6079; white-space: nowrap">{{ p.wait }}</span></sc-if>
+</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="h-stats" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="h-stats" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Décisions</h2>
+<div role="group" aria-label="Période" style="display: flex; gap: 8px">
+<sc-for list="{{ periods }}" as="f" hint-placeholder-count="4">
+<button type="button" class="chip {{ f.cls }}" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 600">{{ f.label }}</button>
+</sc-for>
+</div>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px">
+<div style="padding: 24px 32px; border-right: 1px solid #E1E4EE"><dt style="color: #5A6079">Acceptées</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px">{{ st.ok }}</dd></div>
+<div style="padding: 24px 32px; border-right: 1px solid #E1E4EE"><dt style="color: #5A6079">Refusées</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px">{{ st.ko }}</dd></div>
+<div style="padding: 24px 32px"><dt style="color: #5A6079">Délai moyen, dépôt à décision</dt><dd style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px">{{ st.delay }}</dd></div>
+</dl>
+</section>
+
+<section aria-labelledby="h-act" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="h-act" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Activité des comptes, 30 dernières minutes</h2>
+<sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+<span role="status" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #14804A"><span class="pulse" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #14804A"></span>En direct<span style="font-weight: 400; color: #5A6079">· dernière opération à 11:59:48</span></span>
+</sc-if>
+<sc-if value="{{ down }}" hint-placeholder-val="{{ false }}">
+<span role="status" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #C2312B"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #C2312B"></span>Flux interrompu</span>
+</sc-if>
+</div>
+<sc-if value="{{ down }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 16px 24px; border-radius: 8px; background: #FBE9E8; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<p style="margin: 0; color: #12162B">Le flux en direct est coupé. Reconnexion automatique en cours ; en attendant, les chiffres sont actualisés toutes les 15 s (dernière mise à jour à 11:59:42).</p>
+<button type="button" class="btn btn-s" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; font-weight: 600">Reconnecter</button>
+</div>
+</sc-if>
+<div style="background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-wrap: wrap">
+<div style="flex: 2 1 480px; min-width: 0; box-sizing: border-box; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; border-right: 1px solid #E1E4EE">
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div><dt style="font-size: 14px; color: #5A6079">Opérations</dt><dd style="margin: 0; font-weight: 600; font-size: 20px">{{ k.ops }}</dd></div>
+<div><dt style="font-size: 14px; color: #5A6079">Débits</dt><dd style="margin: 0; font-weight: 600; font-size: 20px; white-space: nowrap">{{ k.deb }}</dd></div>
+<div><dt style="font-size: 14px; color: #5A6079">Crédits</dt><dd style="margin: 0; font-weight: 600; font-size: 20px; white-space: nowrap">{{ k.cre }}</dd></div>
+<div><dt style="font-size: 14px; color: #5A6079">Comptes actifs</dt><dd style="margin: 0; font-weight: 600; font-size: 20px">{{ k.acc }}</dd></div>
+</dl>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px">
+<p aria-live="polite" style="margin: 0; color: #474D66"><strong style="color: #12162B; font-weight: 600">{{ sel.time }}</strong> : {{ sel.text }}</p>
+<div style="display: flex; gap: 16px; font-size: 14px; color: #474D66">
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #12162B"></span>Débits</span>
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #A3A9C2"></span>Crédits</span>
+</div>
+</div>
+<div role="group" aria-label="Montants par minute, choisissez une barre pour voir le détail" style="display: flex; align-items: stretch; gap: 4px; height: 196px; border-bottom: 1px solid #C9CFEA">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="30">
+<button type="button" class="bar" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" aria-label="{{ b.aria }}" style="flex: 1 1 0; min-width: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; box-shadow: inset 0 -3px 0 {{ b.line }}">
+<span class="seg" style="width: 100%; height: {{ b.hc }}; background: #A3A9C2; border-radius: 2px 2px 0 0"></span>
+<span class="seg" style="width: 100%; height: {{ b.hd }}; background: #12162B; margin-bottom: 8px"></span>
+</button>
+</sc-for>
+</div>
+<div aria-hidden="true" style="display: flex; justify-content: space-between; font-size: 14px; color: #5A6079"><span>11:31</span><span>11:45</span><span>12:00</span></div>
+</div>
+<div style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; padding: 24px 32px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-weight: 600">Dernières opérations</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{ recent }}" as="o" hint-placeholder-count="5">
+<li style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #EDEFF5">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{ o.kind }}, ····{{ o.acc }}</span><span style="font-size: 14px; color: #5A6079">{{ o.time }}</span></span>
+<span style="font-weight: 600; white-space: nowrap">{{ o.amount }}</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"flux":{"editor":"enum","options":["En direct","Flux interrompu"],"default":"En direct"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { period: '30', bar: 28 }; }
+  fmt(n) { const p = Math.abs(n).toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1]; }
+  int(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); }
+  minutes() {
+    let seed = 11;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      const t = 11 * 60 + 31 + i, n = 1 + Math.floor(rnd() * 4);
+      let deb = 0, cre = 0, nd = 0;
+      for (let k = 0; k < n; k++) { const a = (2 + Math.floor(rnd() * 38)) * 100; if (rnd() < 0.55) { deb += a; nd++; } else cre += a; }
+      out.push({ label: Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'), n, deb, cre });
+    }
+    return out;
+  }
+  renderVals() {
+    const s = this.state, live = (this.props.flux ?? 'En direct') === 'En direct';
+    const pend = [
+      ['CR-2026-0131', 'Hassan Benali', 250000, 120, 'Depuis 3 jours', 'Web'],
+      ['CR-2026-0136', 'Imane Chraibi', 45000, 36, 'Depuis 2 jours', 'Telegram'],
+      ['CR-2026-0140', 'Omar Lahlou', 1200000, 300, 'Depuis hier', 'Web'],
+      ['CR-2026-0145', 'Leila Berrada', 80000, 60, 'Aujourd’hui', 'Telegram'],
+      ['CR-2026-0147', 'Mohamed Alami', 150000, 60, 'Aujourd’hui', 'Web']
+    ];
+    const stats = { '7': { ok: 2, ko: 1, delay: '1,2 jour' }, '30': { ok: 5, ko: 2, delay: '1,6 jour' }, 'an': { ok: 41, ko: 13, delay: '2,1 jours' }, 'tout': { ok: 58, ko: 19, delay: '2,3 jours' } };
+    const mins = this.minutes();
+    const top = Math.max(...mins.map((m) => m.deb + m.cre));
+    const sm = mins[Math.min(s.bar, 29)];
+    const tot = mins.reduce((a, m) => ({ n: a.n + m.n, deb: a.deb + m.deb, cre: a.cre + m.cre }), { n: 0, deb: 0, cre: 0 });
+    return {
+      live, down: !live,
+      pendingCount: pend.length,
+      pending: pend.map(([ref, client, amt, dur, wait, channel], i) => ({ ref, client, channel, amount: this.int(amt), dur: dur + ' mois', wait, oldest: i === 0, notOldest: i !== 0,
+        aria: ref + ', ' + client + ', ' + this.int(amt) + ' MAD sur ' + dur + ' mois, ' + wait.toLowerCase() })),
+      periods: [['7', '7 jours'], ['30', '30 jours'], ['an', 'Cette année'], ['tout', 'Tout']].map(([id, label]) => ({ label, on: s.period === id, cls: s.period === id ? 'chip-on' : '', pick: () => this.setState({ period: id }) })),
+      st: stats[s.period],
+      k: { ops: tot.n, deb: this.int(tot.deb) + ' MAD', cre: this.int(tot.cre) + ' MAD', acc: 19 },
+      sel: { time: sm.label, text: sm.n + (sm.n > 1 ? ' opérations, ' : ' opération, ') + this.int(sm.deb) + ' MAD débités, ' + this.int(sm.cre) + ' MAD crédités' },
+      bars: mins.map((m, i) => ({
+        hd: Math.max(2, Math.round(m.deb / top * 156)) + 'px', hc: Math.max(2, Math.round(m.cre / top * 156)) + 'px',
+        on: i === s.bar, line: i === s.bar ? '#2B3FD6' : 'transparent',
+        aria: m.label + ' : ' + m.n + ' opérations, ' + this.int(m.deb) + ' MAD débités, ' + this.int(m.cre) + ' MAD crédités',
+        pick: () => this.setState({ bar: i })
+      })),
+      recent: [
+        ['Retrait', '4821', '11:59:48', -500], ['Dépôt', '3390', '11:59:12', 2600], ['Virement émis', '7306', '11:58:30', -1000],
+        ['Virement reçu', '1158', '11:58:30', 1000], ['Dépôt', '5524', '11:57:05', 900]
+      ].map(([kind, acc, time, amt]) => ({ kind, acc, time, amount: (amt > 0 ? '+' : '−') + this.fmt(amt) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
