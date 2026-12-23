@@ -15,10 +15,11 @@ en temps réel.
 6. [Sécurité](#sécurité-keycloak-oauth2--jwt)
 7. [Routes de l'API](#routes-via-la-gateway)
 8. [Frontend Angular](#frontend-angular)
-9. [Dépôt et suivi par Telegram (MCP)](#dépôt-de-crédit-par-telegram-mcp)
-10. [Kafka et analytics](#kafka-et-analytics-temps-réel)
-11. [Remise à zéro des données](#remise-à-zéro-des-données)
-12. [Tests](#tests)
+9. [Espace client : comptes, virements, relevé, simulateur, assistant](#espace-client--comptes-virements-relevé-simulateur-assistant)
+10. [Dépôt et suivi par Telegram (MCP)](#dépôt-de-crédit-par-telegram-mcp)
+11. [Kafka et analytics](#kafka-et-analytics-temps-réel)
+12. [Remise à zéro des données](#remise-à-zéro-des-données)
+13. [Tests](#tests)
 
 ## Prérequis
 
@@ -362,8 +363,16 @@ Clients Keycloak :
 | `GET /ebank-service/api/accounts` | Comptes enrichis avec le client (OpenFeign) et leurs opérations |
 | `GET /ebank-service/api/accounts/{id}` | Détail d'un compte |
 | `POST /ebank-service/api/accounts` | Création : 400 si le client n'existe pas, 503 si customer-service est indisponible |
-| `GET /ebank-chatbot-service/api/chat?query=&conversationId=` | Réponse complète (JSON) |
-| `GET /ebank-chatbot-service/api/chat/stream?query=&conversationId=` | Réponse en streaming (`text/plain`, chunked) |
+| `GET /ebank-chatbot-service/api/chat?query=&conversationId=` | Réponse complète (JSON). CONSEILLER : agent conseiller ; CLIENT : assistant de l'espace client |
+| `POST /ebank-chatbot-service/api/chat` | Idem en POST `{"query":"...","conversationId":"..."}`. Pour un CLIENT, la réponse ajoute `pendingDraft` (brouillon à confirmer) et `createdReference` |
+| `DELETE /ebank-chatbot-service/api/chat?conversationId=` | CLIENT : oublie une conversation de son assistant |
+| `GET /ebank-chatbot-service/api/chat/stream?query=&conversationId=` | CONSEILLER : réponse en streaming (`text/plain`, chunked) |
+| `GET /ebank-service/api/accounts/me` | CLIENT : ses comptes et le solde total (MAD) |
+| `GET /ebank-service/api/accounts/me/{id}?type=CREDIT\|DEBIT` | CLIENT : un de ses comptes avec ses opérations (404 si le compte n'est pas à lui) |
+| `POST /ebank-service/api/accounts/me/transfer` | CLIENT : virement entre ses comptes `{"sourceAccountId","destinationAccountId","amount","description"}` (400 solde insuffisant, 404 compte d'un autre) |
+| `GET /ebank-service/api/accounts/me/{id}/statement?from=&to=` | CLIENT : relevé CSV (dates `AAAA-MM-JJ` facultatives, bornes incluses) |
+| `GET /credit-service/api/credits/simulation?amount=&durationMonths=` | CLIENT ou CONSEILLER : mensualité, coût total, taux indicatif (mêmes bornes que le dépôt) |
+| `GET /credit-service/api/credits/drafts/me` | CLIENT : brouillon de l'assistant web en attente de confirmation |
 | `GET /customer-service/api/customers/me` | CLIENT : le client relié au compte Keycloak |
 | `POST /credit-service/api/credits` | CLIENT : dépôt `{"amount":50000,"durationMonths":60}` (201, référence CR-AAAA-NNNN) |
 | `GET /credit-service/api/credits/me` | CLIENT : ses propres demandes |
@@ -401,10 +410,45 @@ Demandes de crédit :
 | Rôle | Page | Contenu |
 |---|---|---|
 | CLIENT | `/mon-espace` | Profil et résumé de ses demandes par statut |
+| CLIENT | `/mes-comptes` | Solde total, ses comptes, historique filtrable (dépôts / retraits) et relevé CSV par dates |
+| CLIENT | `/mes-comptes/virement` | Virement entre ses comptes : saisie, récapitulatif à confirmer, nouveaux soldes |
+| CLIENT | `/simulateur` | Simulateur de crédit (mensualité, coût total) ; « Déposer cette demande » pré-remplit le dépôt |
+| CLIENT | `/assistant` | Assistant IA de l'espace client : comptes, opérations, demandes, dépôt avec boutons Confirmer / Annuler |
 | CLIENT | `/mes-demandes` | Ses demandes (web et Telegram) : référence, montant, durée, canal, statut, motif de décision |
 | CLIENT | `/mes-demandes/nouvelle` | Dépôt en 3 étapes : saisie (bornes lues sur le serveur), récapitulatif à confirmer, référence. Rien n'est envoyé avant la confirmation |
 | CONSEILLER | `/credits` | Toutes les demandes, filtres statut / canal / client / période ; accepter (motif facultatif) ou refuser (motif obligatoire). 409 géré si un autre conseiller a déjà décidé |
 | CONSEILLER | `/` | Section « Demandes de crédit » : en attente, acceptées, refusées, délai moyen, avec filtre de période (7 j, 30 j, année, tout, personnalisée). Les deux canaux sont comptés ensemble |
+
+## Espace client : comptes, virements, relevé, simulateur, assistant
+
+Toutes ces fonctions sont réservées au rôle CLIENT. **Le client est toujours celui du jeton** : aucune API ne
+prend d'identifiant client en paramètre. ebank-service retrouve le client par `GET /api/customers/me` (customer-service,
+avec le jeton de l'utilisateur) ; un compte qui n'appartient pas au client répond **404**, comme un compte inexistant.
+
+- **Mes comptes** : solde total des comptes en MAD, cartes des comptes, historique du compte choisi avec un filtre
+  Toutes / Dépôts / Retraits.
+- **Virement entre ses comptes** : les deux comptes doivent être au client, différents, de même devise, montant
+  positif (2 décimales au plus) et solde suffisant. Les deux comptes sont verrouillés (`PESSIMISTIC_WRITE`, toujours
+  dans le même ordre) puis débit et crédit sont écrits dans la même transaction. L'écran demande une confirmation.
+- **Relevé CSV** : export filtrable par dates (fuseau `ebank.statement.zone`, défaut Africa/Casablanca), compatible
+  Excel (UTF-8 avec BOM, séparateur `;`, virgule décimale), colonnes Date, Type, Libellé, Débit, Crédit, Solde.
+  Les cellules commençant par `=`, `+`, `-` ou `@` sont neutralisées (injection de formules).
+- **Simulateur de crédit** : mensualités constantes au taux indicatif `credit.simulation.annual-rate` (5,5 %), mêmes
+  bornes que le dépôt (`GET /api/credits/rules` : 5 000 000 MAD au plus, 6 à 360 mois). Le bouton « Déposer cette
+  demande » ouvre le dépôt existant pré-rempli : le récapitulatif et la confirmation restent obligatoires.
+- **Assistant IA client** (`/assistant`) : `/api/chat` est ouvert au rôle CLIENT, qui obtient un agent distinct de
+  celui du conseiller (lui inchangé, streaming compris). Ses outils ne voient que les données du client connecté :
+  - `mesComptes`, `mesOperations` : outils locaux du chatbot qui appellent `/api/accounts/me` d'ebank-service
+    **avec le jeton de l'utilisateur** (jamais avec le compte de service) ;
+  - `consulterMesDemandes`, `preparerDemandeCredit`, `confirmerDemandeCredit`, `annulerDemandeCredit` : les mêmes
+    outils MCP que Telegram. Ils acceptent désormais une **identité web** : le chatbot injecte le jeton de l'utilisateur
+    dans un paramètre caché au LLM (`accessToken`, comme `chatId` pour Telegram), credit-service vérifie sa signature,
+    son expiration et le rôle CLIENT, puis retrouve le client. Un appel ne peut porter qu'une identité (Telegram ou web) ;
+    le parcours Telegram est inchangé. Les brouillons web sont stockés à part (table `credit_web_draft`, un par client).
+  - Comme sur Telegram, le récapitulatif, la question de confirmation et l'accusé avec la référence sont produits par
+    le code ; « oui » / « non » (ou les boutons Confirmer / Annuler) sont traités sans le LLM, et credit-service refuse
+    une confirmation venant du même message que le brouillon. La mémoire de conversation est cloisonnée par compte
+    Keycloak, et un conseiller ne peut pas reprendre une conversation client.
 
 ## Dépôt de crédit par Telegram (MCP)
 
@@ -555,7 +599,11 @@ Points couverts par les tests automatiques :
 - suivi des demandes, limité au client relié ;
 - publication Kafka après commit (broker embarqué) ;
 - topologie Kafka Streams (TopologyTestDriver) ;
-- chaîne Kafka → analytics → REST et SSE (broker embarqué).
+- chaîne Kafka → analytics → REST et SSE (broker embarqué) ;
+- espace client : comptes limités au client du jeton (404 sinon), virement (solde, propriété, verrous), relevé CSV,
+  simulateur (formule et bornes) ;
+- assistant client : identité web des outils MCP (jeton vérifié, une seule identité par appel, brouillon puis
+  confirmation), outils comptes, dispatch CLIENT / CONSEILLER de `/api/chat`.
 
 Appels manuels utiles (jeton obtenu avec `ebank-demo-cli`, **démo uniquement**) :
 
@@ -574,4 +622,8 @@ curl -N -H "Authorization: Bearer $CONSEILLER" \
      "http://localhost:8888/ebank-chatbot-service/api/chat/stream?query=Liste%20des%20clients&conversationId=demo"
 curl -H "Authorization: Bearer $CLIENT1" http://localhost:8888/credit-service/api/credits/me
 curl -H "Authorization: Bearer $CLIENT1" http://localhost:8888/credit-service/api/credits/stats      # -> 403
+curl -H "Authorization: Bearer $CLIENT1" http://localhost:8888/ebank-service/api/accounts/me
+curl -H "Authorization: Bearer $CLIENT1" "http://localhost:8888/credit-service/api/credits/simulation?amount=100000&durationMonths=60"
+curl -X POST http://localhost:8888/ebank-chatbot-service/api/chat -H "Authorization: Bearer $CLIENT1" \
+     -H "Content-Type: application/json" -d '{"query":"Quels sont mes comptes ?","conversationId":"demo"}'
 ```
