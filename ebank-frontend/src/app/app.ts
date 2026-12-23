@@ -32,6 +32,7 @@ export class App {
     { path: '/credits', label: 'Crédits', icon: 'bi-cash-coin', exact: false, role: 'CONSEILLER' },
     { path: '/bot', label: 'Assistant IA', icon: 'bi-robot', exact: false, role: 'CONSEILLER' },
     { path: '/mon-espace', label: 'Mon espace', icon: 'bi-person-badge-fill', exact: false, role: 'CLIENT' },
+    { path: '/mes-comptes', label: 'Mes comptes', icon: 'bi-wallet2', exact: false, role: 'CLIENT' },
     { path: '/mes-demandes', label: 'Mes demandes', icon: 'bi-cash-coin', exact: false, role: 'CLIENT' },
   ];
 

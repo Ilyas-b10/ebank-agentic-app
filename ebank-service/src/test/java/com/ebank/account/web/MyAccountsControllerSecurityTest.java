@@ -1,0 +1,128 @@
+package com.ebank.account.web;
+
+import com.ebank.account.clients.CustomerRestClient;
+import com.ebank.account.dto.BankAccountDto;
+import com.ebank.account.dto.ClientAccountDtos.MyAccountsDto;
+import com.ebank.account.enums.AccountType;
+import com.ebank.account.repositories.AccountOperationRepository;
+import com.ebank.account.repositories.BankAccountRepository;
+import com.ebank.account.security.CurrentCustomerResolver;
+import com.ebank.account.security.SecurityConfig;
+import com.ebank.account.services.BankAccountService;
+import com.ebank.account.services.ClientAccountService;
+import com.ebank.security.KeycloakJwt;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** /api/accounts/me : role CLIENT, identite resolue a partir du jeton, compte d'un autre client = 404. */
+@WebMvcTest(value = {MyAccountsController.class, BankAccountRestController.class},
+        properties = "spring.cloud.config.enabled=false")
+@Import(SecurityConfig.class)
+class MyAccountsControllerSecurityTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean ClientAccountService service;
+    @MockitoBean CurrentCustomerResolver resolver;
+    @MockitoBean BankAccountService bankAccountService;
+    @MockitoBean CustomerRestClient customerRestClient;
+    @MockitoBean JwtDecoder jwtDecoder;
+    // CommandLineRunner de demo de EbankServiceApplication
+    @MockitoBean BankAccountRepository bankAccountRepository;
+    @MockitoBean AccountOperationRepository accountOperationRepository;
+    @MockitoBean ClientRegistrationRepository registrations;
+    @MockitoBean OAuth2AuthorizedClientService clientService;
+
+    static RequestPostProcessor token(String username, String role) {
+        return jwt().jwt(j -> j.claim("preferred_username", username)
+                        .claim("realm_access", Map.of("roles", List.of(role))))
+                .authorities(KeycloakJwt::realmRoles);
+    }
+
+    static BankAccountDto dto(String id, long customerId) {
+        return new BankAccountDto(id, null, 100, "MAD", AccountType.CURRENT_ACCOUNT, customerId);
+    }
+
+    @Test
+    void noTokenIs401() throws Exception {
+        mvc.perform(get("/api/accounts/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/accounts/me/C1")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void advisorAndServiceCannotUseTheClientSpace() throws Exception {
+        mvc.perform(get("/api/accounts/me").with(token("conseiller1", "CONSEILLER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/accounts/me/C1").with(token("ebank-chatbot", "SERVICE"))).andExpect(status().isForbidden());
+        verify(resolver, never()).customerId(any());
+    }
+
+    @Test
+    void clientStillCannotReachTheAdvisorEndpoints() throws Exception {
+        mvc.perform(get("/api/accounts").with(token("client1", "CLIENT"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/accounts/C1").with(token("client1", "CLIENT"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void myAccountsAreThoseOfTheTokenOwnerAndQueryParametersAreIgnored() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(service.myAccounts(1L)).thenReturn(new MyAccountsDto(100, "MAD", 1, List.of(dto("C1", 1L))));
+
+        mvc.perform(get("/api/accounts/me").param("customerId", "2").with(token("client1", "CLIENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalBalance").value(100))
+                .andExpect(jsonPath("$.accounts[0].customerId").value(1));
+        verify(service).myAccounts(1L);
+    }
+
+    @Test
+    void historyOfMyAccountWithTypeFilter() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(service.myAccount(eq(1L), eq("C1"), any())).thenReturn(dto("C1", 1L));
+
+        mvc.perform(get("/api/accounts/me/C1").param("type", "CREDIT").with(token("client1", "CLIENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("C1"));
+        verify(service).myAccount(1L, "C1", com.ebank.account.enums.OperationType.CREDIT);
+    }
+
+    @Test
+    void anotherClientsAccountIs404() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(service.myAccount(eq(1L), eq("X9"), isNull()))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte X9 introuvable"));
+
+        mvc.perform(get("/api/accounts/me/X9").with(token("client1", "CLIENT"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void invalidTypeIs400() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        mvc.perform(get("/api/accounts/me/C1").param("type", "VIREMENT").with(token("client1", "CLIENT")))
+                .andExpect(status().isBadRequest());
+    }
+}

@@ -29,6 +29,13 @@ public interface CustomerRestClient {
     }
 
     /**
+     * Client relie au compte Keycloak du jeton propage (role CLIENT). Volontairement sans circuit breaker ni valeur
+     * par defaut : l'identite d'un client n'est jamais devinee.
+     */
+    @GetMapping("/api/customers/me")
+    Customer me();
+
+    /**
      * Verification stricte de l'existence d'un client (utilisee a la creation d'un compte).
      * Contrairement a findCustomerById, aucune valeur par defaut n'est renvoyee :
      * client inexistant -> 400, customer-service indisponible / circuit ouvert -> 503.
