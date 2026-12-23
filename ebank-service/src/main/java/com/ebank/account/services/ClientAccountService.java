@@ -143,7 +143,7 @@ public class ClientAccountService {
     }
 
     /** Compte du client ; 404 s'il n'existe pas ou appartient a un autre client. */
-    BankAccount ownedAccount(Long customerId, String accountId) {
+    public BankAccount ownedAccount(Long customerId, String accountId) {
         if (customerId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Client non identifié");
         }

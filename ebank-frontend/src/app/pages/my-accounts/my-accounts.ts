@@ -16,6 +16,7 @@ import { ACCOUNT_TYPE_LABELS, formatMoney } from '../../core/utils/format';
 import { toErrorMessage } from '../../core/utils/http-error';
 import { ErrorAlert } from '../../shared/error-alert';
 import { Skeleton } from '../../shared/skeleton';
+import { StatementDownload } from '../../shared/statement-download';
 
 /**
  * « Mes comptes » (role CLIENT) : solde total, comptes du client connecte et historique du compte choisi,
@@ -24,7 +25,7 @@ import { Skeleton } from '../../shared/skeleton';
  */
 @Component({
   selector: 'app-my-accounts',
-  imports: [DatePipe, RouterLink, Skeleton, ErrorAlert],
+  imports: [DatePipe, RouterLink, Skeleton, ErrorAlert, StatementDownload],
   templateUrl: './my-accounts.html',
 })
 export class MyAccounts {
