@@ -90,6 +90,8 @@
                     </div>
                   </div>
 
+                  <app-statement-download class="d-block mb-3" [accountId]="a.id" [accountType]="a.type" />
+
                   <ul class="list-unstyled mb-0 op-list" data-testid="operations">
                     @for (op of operations(); track op.id) {
                       <li class="op-item">

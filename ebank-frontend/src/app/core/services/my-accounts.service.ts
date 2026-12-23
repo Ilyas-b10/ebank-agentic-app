@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -26,5 +26,13 @@ export class MyAccountsService {
   /** Virement entre deux de ses comptes (le serveur verifie l'appartenance et le solde). */
   transfer(body: OwnTransferRequest): Observable<OwnTransferResult> {
     return this.http.post<OwnTransferResult>(`${this.baseUrl}/transfer`, body);
+  }
+
+  /** Releve CSV d'un de ses comptes ; dates ISO (yyyy-MM-dd) facultatives, bornes incluses. */
+  statement(id: string, from: string | null, to: string | null): Observable<Blob> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get(`${this.baseUrl}/${encodeURIComponent(id)}/statement`, { params, responseType: 'blob' });
   }
 }

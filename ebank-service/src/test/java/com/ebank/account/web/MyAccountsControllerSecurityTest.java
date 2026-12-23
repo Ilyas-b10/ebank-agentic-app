@@ -12,6 +12,7 @@ import com.ebank.account.security.CurrentCustomerResolver;
 import com.ebank.account.security.SecurityConfig;
 import com.ebank.account.services.BankAccountService;
 import com.ebank.account.services.ClientAccountService;
+import com.ebank.account.services.StatementService;
 import com.ebank.security.KeycloakJwt;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -40,6 +41,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,6 +57,7 @@ class MyAccountsControllerSecurityTest {
 
     @MockitoBean ClientAccountService service;
     @MockitoBean CurrentCustomerResolver resolver;
+    @MockitoBean StatementService statements;
     @MockitoBean BankAccountService bankAccountService;
     @MockitoBean CustomerRestClient customerRestClient;
     @MockitoBean JwtDecoder jwtDecoder;
@@ -170,5 +174,36 @@ class MyAccountsControllerSecurityTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
         mvc.perform(post("/api/accounts/me/transfer").with(token("client1", "CLIENT"))
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+    }
+    // ------------------------------------------------------------------ releve CSV
+
+    @Test
+    void statementIsACsvAttachmentForTheTokenOwner() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(statements.statement(1L, "C1", java.time.LocalDate.of(2026, 1, 1), java.time.LocalDate.of(2026, 1, 31)))
+                .thenReturn(new StatementService.Statement("releve-courant-00C1-du-2026-01-01-au-2026-01-31.csv",
+                        "Date;Type\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0));
+
+        mvc.perform(get("/api/accounts/me/C1/statement").param("from", "2026-01-01").param("to", "2026-01-31")
+                        .with(token("client1", "CLIENT")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("attachment; filename=\"releve-courant-00C1-du-2026-01-01-au-2026-01-31.csv\"")))
+                .andExpect(header().string("X-Operation-Count", "0"))
+                .andExpect(content().string("Date;Type\r\n"));
+    }
+
+    @Test
+    void statementOfAnotherClientsAccountIs404AndBadDatesAre400() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(statements.statement(eq(1L), eq("X9"), any(), any()))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte X9 introuvable"));
+
+        mvc.perform(get("/api/accounts/me/X9/statement").with(token("client1", "CLIENT"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts/me/C1/statement").param("from", "31/01/2026").with(token("client1", "CLIENT")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/accounts/me/C1/statement").with(token("conseiller1", "CONSEILLER")))
+                .andExpect(status().isForbidden());
     }
 }
