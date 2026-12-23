@@ -1,0 +1,151 @@
+@use '../../../design/tokens' as t;
+
+.tr-steps {
+  margin: var(--eb-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eb-space-4);
+  color: var(--eb-ink-3);
+
+  .is-current {
+    color: var(--eb-night);
+    font-weight: 600;
+  }
+}
+
+.tr-actions {
+  display: flex;
+  gap: var(--eb-space-3);
+
+  .tr-primary {
+    min-width: 220px;
+  }
+}
+
+.tr-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eb-space-5);
+  align-items: flex-start;
+
+  > .tr-main {
+    flex: 3 1 480px;
+  }
+
+  > .tr-side {
+    flex: 2 1 320px;
+  }
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.tr-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-6);
+}
+
+.tr-account {
+  min-height: 72px;
+}
+
+.tr-to {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--eb-space-2);
+  color: var(--eb-ink-2);
+
+  strong {
+    color: var(--eb-night);
+    font-weight: 600;
+  }
+}
+
+.tr-amount {
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-3);
+
+  .eb-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.tr-currency {
+  font-size: var(--eb-text-lg);
+  color: var(--eb-ink-3);
+}
+
+.tr-recap {
+  dd {
+    text-align: left;
+  }
+}
+
+.tr-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-4);
+}
+
+.tr-balance {
+  padding: var(--eb-space-4) 0;
+  border-top: 1px solid var(--eb-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-1);
+}
+
+.tr-balance-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eb-space-2);
+}
+
+.tr-zellige-bottom {
+  top: auto;
+  bottom: 0;
+}
+
+.tr-done-body {
+  max-width: 560px;
+  min-height: 240px;
+}
+
+@media (max-width: t.$eb-breakpoint-desktop - 0.02px) {
+  // Mobile : l'action principale est en bas, Modifier passe en dessous en bouton discret.
+  .tr-actions {
+    flex-direction: column-reverse;
+
+    .tr-primary {
+      min-width: 0;
+    }
+
+    .tr-secondary {
+      min-height: var(--eb-target);
+      background: transparent;
+      border: 0;
+      color: var(--eb-ink-2);
+    }
+  }
+
+  .tr-done-body {
+    min-height: 0;
+  }
+
+  .tr-balance {
+    padding: var(--eb-space-2) 0;
+  }
+
+  .tr-balance-value .eb-amount-xl {
+    font-size: var(--eb-text-lg);
+  }
+}
