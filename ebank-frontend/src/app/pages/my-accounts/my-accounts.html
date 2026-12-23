@@ -1,126 +1,150 @@
-<header class="page-header fade-up">
-  <div>
-    <h1 class="h3 fw-bold mb-1"><i class="bi bi-wallet2 text-primary me-2"></i>Mes comptes</h1>
-    <p class="text-body-secondary mb-0">Vos comptes, leurs soldes et l'historique de vos opérations.</p>
-  </div>
-  <a routerLink="/mes-comptes/virement" [queryParams]="selectedId() ? { depuis: selectedId() } : {}" class="btn btn-primary rounded-pill px-4">
-    <i class="bi bi-arrow-left-right me-1"></i>Faire un virement
-  </a>
-</header>
-
-@switch (state().status) {
-  @case ('LOADING') {
-    <div class="row g-3 g-lg-4">
-      <div class="col-lg-5"><app-skeleton variant="lines" [count]="5" /></div>
-      <div class="col-lg-7"><app-skeleton variant="table" [count]="6" /></div>
+<div class="eb-page eb-has-primary-action">
+  <header class="eb-page-header">
+    <h1 class="eb-h1">Mes comptes</h1>
+    <div class="eb-primary-action">
+      <a routerLink="/mes-comptes/virement" [queryParams]="selectedId() ? { depuis: selectedId() } : {}" class="eb-btn eb-btn-primary">
+        <eb-icon name="transfer" [stroke]="2" />Faire un virement
+      </a>
     </div>
-  }
-  @case ('ERROR') {
-    <app-error-alert title="Impossible de charger vos comptes" [message]="state().errorMessage" (retry)="retry()" />
-  }
-  @case ('LOADED') {
-    @let mine = state().data!;
-    <div class="row g-3 g-lg-4">
-      <div class="col-lg-5">
-        <div class="card stat-card fade-up mb-3" style="--i: 1">
-          <div class="card-body p-4 d-flex align-items-center gap-3">
-            <span class="stat-icon tone-emerald"><i class="bi bi-cash-stack"></i></span>
-            <div class="min-w-0">
-              <div class="small text-body-secondary">Solde total ({{ mine.count }} compte{{ mine.count > 1 ? 's' : '' }})</div>
-              <div class="stat-value" data-testid="total-balance">{{ formatMoney(mine.totalBalance, mine.currency) }}</div>
-            </div>
-          </div>
-        </div>
+  </header>
 
-        <div class="d-grid gap-3">
-          @for (a of mine.accounts; track a.id; let i = $index) {
-            <button type="button" class="bank-card text-start border-0 fade-up my-account-card" [style.--i]="i + 2"
-                    [class.saving]="a.type === 'SAVING_ACCOUNT'" [class.selected]="a.id === selectedId()"
-                    [attr.aria-pressed]="a.id === selectedId()" (click)="select(a.id)">
-              <div class="d-flex justify-content-between align-items-start">
-                <span class="small text-uppercase ls-wide opacity-75">{{ typeLabels[a.type] }}</span>
-                <span class="font-monospace small opacity-75">{{ shortId(a.id) }}</span>
-              </div>
-              <div class="small opacity-75 mt-3">Solde disponible</div>
-              <div class="bank-card-balance">{{ formatMoney(a.balance, a.currency) }}</div>
-            </button>
-          } @empty {
-            <div class="card"><div class="card-body p-4 text-center text-body-secondary">
-              <i class="bi bi-wallet fs-2 d-block mb-2"></i>Aucun compte n'est ouvert à votre nom.
-            </div></div>
+  @switch (state().status) {
+    @case ('LOADING') {
+      <div class="eb-skeleton" style="height: 216px; border-radius: 16px" aria-hidden="true"></div>
+      <div class="eb-split" aria-busy="true" aria-label="Chargement de vos comptes">
+        <div class="eb-split-side eb-stack-sm">
+          <span class="eb-skeleton" style="height: 80px"></span>
+          <span class="eb-skeleton" style="height: 80px"></span>
+        </div>
+        <div class="eb-split-main eb-stack-sm">
+          @for (i of [1, 2, 3, 4]; track i) { <span class="eb-skeleton" style="height: 64px"></span> }
+        </div>
+      </div>
+    }
+    @case ('ERROR') {
+      <div class="eb-panel">
+        @if (state().unavailable) {
+          <eb-state-message kind="unavailable" title="Service momentanément indisponible"
+                            text="Vos comptes ne peuvent pas être affichés pour l’instant. Réessayez dans quelques secondes."
+                            actionLabel="Réessayer" (action)="retry()" />
+        } @else {
+          <eb-state-message kind="error" title="Impossible de charger vos comptes" [text]="state().errorMessage"
+                            actionLabel="Réessayer" (action)="retry()" />
+        }
+      </div>
+    }
+    @case ('LOADED') {
+      @let mine = state().data!;
+      <section class="eb-hero" aria-label="Solde total">
+        <eb-zellige class="eb-desktop-only" />
+        <eb-zellige class="eb-mobile-only my-zellige-bottom" [compact]="true" />
+        <div class="eb-hero-body">
+          <div class="eb-hero-sub">Solde total en {{ mine.currency }}, {{ mine.count }} compte{{ mine.count > 1 ? 's' : '' }}</div>
+          <eb-amount [value]="mine.totalBalance" data-testid="total-balance" />
+          @if (delta() !== null) {
+            <div class="my-delta" data-testid="month-delta">
+              <eb-icon [name]="delta()! < 0 ? 'trend-down' : 'trend'" [stroke]="2" />
+              <span><strong>{{ signed(delta()!) }} {{ mine.currency }}</strong> depuis le {{ monthStart }}</span>
+            </div>
           }
         </div>
-      </div>
+      </section>
 
-      <div class="col-lg-7">
-        <div class="card h-100 fade-up" style="--i: 2">
-          <div class="card-body p-4">
-            @switch (history().status) {
-              @case ('LOADING') {
-                <app-skeleton variant="table" [count]="6" />
+      @if (!mine.accounts.length) {
+        <div class="eb-panel">
+          <eb-state-message title="Aucun compte n’est ouvert à votre nom"
+                            text="Votre conseiller peut ouvrir un compte courant ou un compte épargne pour vous." icon="wallet" />
+        </div>
+      } @else {
+        <div class="eb-split">
+          <section class="eb-split-side eb-stack" aria-labelledby="h-acc">
+            <h2 id="h-acc" class="eb-h2 my-acc-title">Vos comptes</h2>
+            <div class="my-accounts">
+              @for (a of mine.accounts; track a.id) {
+                <button type="button" class="my-acc" [attr.aria-pressed]="a.id === selectedId()" (click)="select(a.id)">
+                  <span class="my-acc-name">
+                    <span class="eb-strong">{{ typeLabels[a.type] }}</span>
+                    <span class="eb-small eb-muted">{{ shortId(a.id) }}</span>
+                  </span>
+                  <span class="eb-strong eb-nowrap">{{ amount(a.balance) }} {{ a.currency }}</span>
+                </button>
               }
-              @case ('ERROR') {
-                <app-error-alert title="Impossible de charger l'historique" [message]="history().errorMessage" (retry)="retryHistory()" />
-              }
-              @case ('LOADED') {
-                @if (history().data; as a) {
-                  <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0">
-                      Historique · {{ typeLabels[a.type] }} <span class="font-monospace text-body-secondary fw-normal">{{ shortId(a.id) }}</span>
-                    </h2>
-                    <div class="btn-group filter-pills" role="group" aria-label="Filtrer les opérations">
-                      @for (f of filters; track f) {
-                        <button type="button" class="btn btn-sm" [class.active]="filter() === f" (click)="filter.set(f)">{{ filterLabels[f] }}</button>
+            </div>
+          </section>
+
+          <section class="eb-split-main eb-stack" aria-labelledby="h-ops">
+            <div class="eb-page-header" style="gap: 12px">
+              <h2 id="h-ops" class="eb-h2">
+                <span class="eb-desktop-only">Opérations du {{ selected() ? typeLabels[selected()!.type].toLowerCase() : 'compte' }}</span>
+                <span class="eb-mobile-only">Opérations</span>
+              </h2>
+              <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" (click)="statementOpen.set(true)">
+                <eb-icon name="download" [stroke]="2" /><span class="eb-desktop-only">Télécharger un relevé</span><span class="eb-mobile-only">Relevé</span>
+              </button>
+            </div>
+            <eb-chip-group label="Filtrer les opérations" [options]="filterOptions" [(value)]="filter" />
+
+            <div class="eb-panel eb-panel-clip" data-testid="operations">
+              @switch (details().status) {
+                @case ('LOADING') {
+                  <div class="eb-stack-sm" style="padding: 16px" aria-busy="true" aria-label="Chargement des opérations">
+                    @for (i of [1, 2, 3, 4]; track i) { <span class="eb-skeleton" style="height: 56px"></span> }
+                  </div>
+                }
+                @case ('ERROR') {
+                  <eb-state-message [kind]="details().unavailable ? 'unavailable' : 'error'"
+                                    [title]="details().unavailable ? 'Service momentanément indisponible' : 'Impossible de charger les opérations'"
+                                    [text]="details().errorMessage" actionLabel="Réessayer" (action)="retryDetails()" />
+                }
+                @case ('LOADED') {
+                  @for (g of groups(); track g.key) {
+                    <div role="group" [attr.aria-label]="g.title">
+                      <h3 class="eb-group-title">{{ g.title }}</h3>
+                      @for (op of g.items; track op.id) {
+                        <button type="button" class="eb-row" [attr.aria-label]="operationAria(op, g.title)" (click)="openOperation.set(op)">
+                          <span class="eb-row-icon"><eb-icon [name]="kindIcons[op.kind]" [stroke]="2" /></span>
+                          <span class="eb-row-main">
+                            <span>{{ operationLabel(op) }}</span>
+                            <span class="eb-small eb-muted">{{ time(op.operationDate) }} · {{ kindLabels[op.kind] }}</span>
+                          </span>
+                          <span class="eb-row-end">
+                            <span>{{ signed(op.signed) }}</span>
+                            <span class="eb-small eb-muted eb-nowrap eb-desktop-only">Solde {{ amount(op.balanceAfter) }}</span>
+                          </span>
+                        </button>
                       }
                     </div>
-                  </div>
-
-                  <div class="row g-2 mb-3">
-                    <div class="col-6">
-                      <div class="mini-stat rounded-3 border p-2 px-3">
-                        <div class="small text-body-secondary"><i class="bi bi-arrow-down-left text-success me-1"></i>Dépôts</div>
-                        <div class="fw-bold text-success">{{ formatMoney(totals().deposits, a.currency) }}</div>
-                      </div>
-                    </div>
-                    <div class="col-6">
-                      <div class="mini-stat rounded-3 border p-2 px-3">
-                        <div class="small text-body-secondary"><i class="bi bi-arrow-up-right text-danger me-1"></i>Retraits</div>
-                        <div class="fw-bold text-danger">{{ formatMoney(totals().withdrawals, a.currency) }}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <app-statement-download class="d-block mb-3" [accountId]="a.id" [accountType]="a.type" />
-
-                  <ul class="list-unstyled mb-0 op-list" data-testid="operations">
-                    @for (op of operations(); track op.id) {
-                      <li class="op-item">
-                        <span class="op-icon" [class]="op.type === 'CREDIT' ? 'credit' : 'debit'">
-                          <i class="bi" [class]="op.type === 'CREDIT' ? 'bi-arrow-down-left' : 'bi-arrow-up-right'"></i>
-                        </span>
-                        <div class="flex-grow-1 min-w-0">
-                          <div class="fw-semibold text-truncate">{{ op.description || (op.type === 'CREDIT' ? 'Dépôt' : 'Retrait') }}</div>
-                          <div class="small text-body-secondary">{{ op.operationDate | date: 'dd/MM/yyyy à HH:mm' }}</div>
-                        </div>
-                        <span class="fw-bold text-nowrap" [class]="op.type === 'CREDIT' ? 'text-success' : 'text-danger'">
-                          {{ op.type === 'CREDIT' ? '+' : '−' }}{{ formatMoney(op.amount, a.currency) }}
-                        </span>
-                      </li>
-                    } @empty {
-                      <li class="text-center text-body-secondary py-5">
-                        <i class="bi bi-receipt fs-2 d-block mb-2"></i>
-                        {{ filter() === 'ALL' ? 'Aucune opération sur ce compte.' : 'Aucune opération de ce type.' }}
-                      </li>
-                    }
-                  </ul>
-                } @else {
-                  <p class="text-center text-body-secondary py-5 mb-0">Sélectionnez un compte.</p>
+                  } @empty {
+                    <eb-state-message [title]="emptyTitle()" text="Changez de filtre ou de compte pour voir d’autres opérations." />
+                  }
                 }
               }
-            }
-          </div>
+            </div>
+          </section>
         </div>
-      </div>
-    </div>
+      }
+
+      @if (openOperation(); as op) {
+        <eb-overlay mode="drawer" title="Détail de l’opération" (closed)="openOperation.set(null)">
+          <div class="eb-stack-sm">
+            <span style="font-weight: 500; color: var(--eb-ink-2)">{{ kindLabels[op.kind] }}</span>
+            <span class="eb-amount-xl">{{ signed(op.signed) }} {{ selected()?.currency ?? 'MAD' }}</span>
+            <span style="font-weight: 500">{{ operationLabel(op) }}</span>
+          </div>
+          <dl class="eb-dl" style="gap: 16px 24px">
+            <dt>Date</dt><dd>{{ longDate(op.operationDate) }}</dd>
+            @if (selected(); as a) {
+              <dt>Compte</dt><dd>{{ typeLabels[a.type] }} {{ shortId(a.id) }}</dd>
+            }
+            <dt>Solde après</dt><dd class="eb-strong">{{ amount(op.balanceAfter) }} {{ selected()?.currency ?? 'MAD' }}</dd>
+            <dt>N° d’opération</dt><dd>#{{ op.id }}</dd>
+          </dl>
+        </eb-overlay>
+      }
+
+      @if (statementOpen()) {
+        <app-statement-dialog [accounts]="mine.accounts" [initialAccountId]="selectedId()" (closed)="statementOpen.set(false)" />
+      }
+    }
   }
-}
+</div>
