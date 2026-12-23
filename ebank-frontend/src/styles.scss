@@ -1248,3 +1248,10 @@ body {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+
+.draft-card {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px dashed var(--bs-primary-border-subtle);
+  background: var(--bs-primary-bg-subtle);
+}

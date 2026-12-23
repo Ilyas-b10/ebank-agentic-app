@@ -80,6 +80,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/credit-simulator/credit-simulator').then((m) => m.CreditSimulator),
   },
   {
+    path: 'assistant',
+    title: 'Mon assistant · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/client-assistant/client-assistant').then((m) => m.ClientAssistant),
+  },
+  {
     path: 'acces-refuse',
     title: 'Accès refusé · EBank',
     canActivate: [autoLoginPartialRoutesGuard],

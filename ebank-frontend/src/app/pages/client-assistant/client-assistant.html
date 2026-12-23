@@ -1,0 +1,98 @@
+<div class="chat-shell card fade-up">
+  <header class="chat-header">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      <span class="bot-avatar"><i class="bi bi-stars"></i></span>
+      <div class="min-w-0">
+        <h1 class="h6 fw-bold mb-0">Mon assistant EBank</h1>
+        <div class="small text-body-secondary text-truncate">
+          <span class="status-dot" [class.busy]="busy()"></span>
+          {{ busy() ? 'En train de répondre…' : 'Vos comptes, vos opérations et vos demandes de crédit uniquement' }}
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill flex-shrink-0" (click)="newConversation()">
+      <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Nouvelle conversation</span>
+    </button>
+  </header>
+
+  <div class="chat-body" #scroller aria-live="polite">
+    @if (messages().length === 0) {
+      <div class="chat-empty">
+        <span class="bot-avatar bot-avatar-lg mb-3"><i class="bi bi-stars"></i></span>
+        <h2 class="h5 fw-bold">Bonjour ! Comment puis-je vous aider ?</h2>
+        <p class="text-body-secondary small mb-4">
+          Je consulte vos comptes, vos opérations et vos demandes de crédit, et je peux préparer une demande de crédit :
+          rien n'est enregistré sans votre confirmation.
+        </p>
+        <div class="suggestions">
+          @for (s of suggestions; track s.text; let i = $index) {
+            <button type="button" class="suggestion fade-up" [style.--i]="i" (click)="send(s.text)">
+              <i class="bi" [class]="s.icon"></i>{{ s.text }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (m of messages(); track m.id) {
+      <div class="msg-row" [class.from-user]="m.role === 'user'">
+        @if (m.role === 'bot') {
+          <span class="bot-avatar bot-avatar-sm"><i class="bi bi-stars"></i></span>
+        }
+        <div class="bubble" [class.bubble-user]="m.role === 'user'" [class.bubble-bot]="m.role === 'bot'" [class.bubble-error]="m.error">
+          @if (m.role === 'bot' && m.pending) {
+            <span class="typing" aria-label="L'assistant écrit"><span></span><span></span><span></span></span>
+          } @else if (m.role === 'bot') {
+            <div class="md" [innerHTML]="m.content | simpleMarkdown"></div>
+            @if (m.draft; as d) {
+              <div class="draft-card mt-2" data-testid="draft-card">
+                <div class="small text-body-secondary mb-1"><i class="bi bi-file-earmark-text me-1"></i>Brouillon (non enregistré)</div>
+                <div class="fw-semibold">{{ formatMoney(d.amount) }} sur {{ formatDuration(d.durationMonths) }}</div>
+                @if (m.id === lastBotId()) {
+                  <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" (click)="confirmDraft()" [disabled]="busy()"
+                            data-testid="confirm-draft">
+                      <i class="bi bi-check2-circle me-1"></i>Confirmer
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" (click)="cancelDraft()" [disabled]="busy()">
+                      <i class="bi bi-x-lg me-1"></i>Annuler
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (m.reference) {
+              <a routerLink="/mes-demandes" class="btn btn-sm btn-outline-primary rounded-pill mt-2">
+                <i class="bi bi-list-ul me-1"></i>Voir {{ m.reference }} dans Mes demandes
+              </a>
+            }
+          } @else {
+            <div class="text-pre">{{ m.content }}</div>
+          }
+          <div class="bubble-time">{{ m.timestamp | date: 'HH:mm' }}</div>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (messages().length > 0 && !busy()) {
+    <div class="quick-suggestions">
+      @for (s of suggestions.slice(0, 4); track s.text) {
+        <button type="button" class="suggestion suggestion-sm" (click)="send(s.text)">{{ s.text }}</button>
+      }
+    </div>
+  }
+
+  <form class="chat-input" (submit)="$event.preventDefault(); send()">
+    <textarea #inputEl class="form-control" rows="1" placeholder="Posez votre question…" title="Entrée pour envoyer, Maj+Entrée pour un retour à la ligne"
+              [value]="draftText()" (input)="draftText.set($any($event.target).value)" (keydown)="onKeydown($event)"
+              [disabled]="busy()" aria-label="Votre message"></textarea>
+    <button type="submit" class="btn btn-primary send-btn" [disabled]="busy() || !draftText().trim()" aria-label="Envoyer">
+      @if (busy()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      } @else {
+        <i class="bi bi-send-fill"></i>
+      }
+    </button>
+  </form>
+</div>

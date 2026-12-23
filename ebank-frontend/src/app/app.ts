@@ -35,6 +35,7 @@ export class App {
     { path: '/mes-comptes', label: 'Mes comptes', icon: 'bi-wallet2', exact: false, role: 'CLIENT' },
     { path: '/mes-demandes', label: 'Mes demandes', icon: 'bi-cash-coin', exact: false, role: 'CLIENT' },
     { path: '/simulateur', label: 'Simulateur', icon: 'bi-calculator', exact: false, role: 'CLIENT' },
+    { path: '/assistant', label: 'Mon assistant', icon: 'bi-stars', exact: false, role: 'CLIENT' },
   ];
 
   /** Menu adapte au role de l'utilisateur connecte. */
