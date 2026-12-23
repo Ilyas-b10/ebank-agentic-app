@@ -62,7 +62,6 @@
                   "import",
                   "global-builtin",
                   "color-functions",
-                  
                   "if-function"
                 ]
               }
@@ -103,6 +102,14 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "::development"
+          }
         }
       }
     }
