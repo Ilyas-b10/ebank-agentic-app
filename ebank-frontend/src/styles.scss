@@ -1,38 +1,48 @@
 /* =====================================================================
-   EBank : theme Bootstrap 5.3 (bleu nuit + vert emeraude), clair / sombre
+   EBank : styles globaux. Mode clair uniquement.
+   Les jetons de la maquette (docs/design) sont dans src/design/_tokens.scss ;
+   Bootstrap reprend la même palette pour les pages non redessinées.
    ===================================================================== */
 
-// ---- Variables Bootstrap (avant l'import) ----
-$primary: #059669; // vert emeraude
-$secondary: #64748b;
-$success: #16a34a;
-$info: #0ea5e9;
-$warning: #f59e0b;
-$danger: #dc2626;
-$dark: #0b1f3a; // bleu nuit
+@use 'design/tokens' as eb;
 
-$border-radius: 0.75rem;
+// ---- Variables Bootstrap (avant l'import), alignées sur la maquette ----
+$primary: eb.$eb-blue; // Bleu Majorelle
+$secondary: #5a6079;
+$success: eb.$eb-green;
+$info: eb.$eb-blue;
+$warning: eb.$eb-saffron;
+$danger: eb.$eb-red;
+$dark: eb.$eb-night;
+
+$border-radius: 0.5rem;
 $border-radius-sm: 0.5rem;
 $border-radius-lg: 1rem;
-$border-radius-xl: 1.25rem;
+$border-radius-xl: 1rem;
 
-$font-family-sans-serif: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
-$headings-font-weight: 700;
+$font-family-sans-serif: 'Figtree', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+$headings-font-family: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+$headings-font-weight: 600;
+$body-color: eb.$eb-night;
 
-$box-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-$box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
-$box-shadow-lg: 0 24px 48px -16px rgba(15, 23, 42, 0.25);
+$box-shadow-sm: none;
+$box-shadow: none;
+$box-shadow-lg: none;
 
-$body-bg: #f3f6fb;
+$body-bg: eb.$eb-bg;
 $body-bg-dark: #0a1324;
 $body-secondary-bg-dark: #111c33;
 $body-tertiary-bg-dark: #0e182c;
 $border-color-dark: rgba(148, 163, 184, 0.16);
 
-$card-border-width: 0;
+$card-border-width: 1px;
+$card-border-color: #e1e4ee;
 $card-cap-bg: transparent;
 
 @import 'bootstrap/scss/bootstrap';
+
+@import 'design/components';
+@import 'design/shell';
 
 // ---- Variables applicatives ----
 :root {
@@ -40,7 +50,7 @@ $card-cap-bg: transparent;
   --eb-navy-2: #12305e;
   --eb-emerald: #10b981;
   --eb-card-bg: #ffffff;
-  --eb-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -16px rgba(15, 23, 42, 0.18);
+  --eb-card-shadow: none;
   --eb-muted-bg: #eef2f8;
   --eb-bubble-bot: #ffffff;
 }

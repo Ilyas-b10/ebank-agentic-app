@@ -1,0 +1,80 @@
+/* =====================================================================
+   Jetons de design de la maquette « EBank, écrans clés » (docs/design).
+   Mode clair uniquement. Toute couleur, taille de texte ou espacement des
+   écrans redessinés vient d'ici.
+   ===================================================================== */
+
+// ---- Valeurs Sass (pour Bootstrap et les calculs) ----
+$eb-blue: #2b3fd6; // Bleu Majorelle : action et sélection
+$eb-blue-hover: #2233b5;
+$eb-blue-press: #1b2a95;
+$eb-saffron: #f2a922; // safran : un seul accent par écran
+$eb-night: #12162b; // nuit : texte principal, panneaux sombres
+$eb-bg: #f5f6fa;
+$eb-green: #0f6b3d; // états uniquement
+$eb-red: #c2312b; // états uniquement
+
+$eb-breakpoint-desktop: 992px; // en dessous : mise en page mobile (barre d'onglets)
+
+:root {
+  // Couleurs
+  --eb-blue: #{$eb-blue};
+  --eb-blue-hover: #{$eb-blue-hover};
+  --eb-blue-press: #{$eb-blue-press};
+  --eb-blue-soft: #e9ecfc; // fond de l'élément sélectionné
+  --eb-blue-tint: #f3f5fe; // fond d'un choix sélectionné
+  --eb-blue-line: #c9cfea; // bordure d'un bouton secondaire
+  --eb-blue-line-hover: #a9b3f7;
+  --eb-on-blue: #e4e8ff; // texte secondaire sur fond bleu
+  --eb-saffron: #{$eb-saffron};
+  --eb-night: #{$eb-night};
+  --eb-ink-2: #474d66; // texte secondaire
+  --eb-ink-3: #5a6079; // texte d'aide (6,2:1 sur blanc)
+  --eb-ink-4: #858ca8; // bordure de champ, icônes discrètes
+  --eb-line: #e1e4ee;
+  --eb-line-soft: #edeff5;
+  --eb-bg: #{$eb-bg};
+  --eb-surface: #ffffff;
+  --eb-hover: #f0f2fa;
+  --eb-chart-light: #a3a9c2;
+  --eb-green: #{$eb-green};
+  --eb-green-bg: #e3f4ea;
+  --eb-red: #{$eb-red};
+  --eb-red-strong: #a8261f;
+  --eb-red-bg: #fbe9e8;
+  // Zellige (motif sur fond bleu)
+  --eb-zellige-deep: #1f2fae;
+  --eb-zellige-mid: #5566e6;
+  --eb-zellige-line: #8d9af2;
+
+  // Typographie : 14 / 16 / 20 / 30 / 60
+  --eb-font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --eb-font-text: 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --eb-text-sm: 14px;
+  --eb-text-md: 16px;
+  --eb-text-lg: 20px;
+  --eb-text-xl: 30px;
+  --eb-text-xxl: 60px;
+
+  // Espacements : 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64
+  --eb-space-1: 4px;
+  --eb-space-2: 8px;
+  --eb-space-3: 12px;
+  --eb-space-4: 16px;
+  --eb-space-5: 24px;
+  --eb-space-6: 32px;
+  --eb-space-7: 48px;
+  --eb-space-8: 64px;
+
+  // Formes, cibles tactiles, mouvement
+  --eb-radius: 8px;
+  --eb-radius-lg: 16px;
+  --eb-radius-pill: 999px;
+  --eb-target: 44px; // cible tactile minimale
+  --eb-control: 48px; // hauteur des boutons principaux et des champs
+  --eb-fast: 150ms;
+  --eb-medium: 200ms;
+  --eb-slow: 250ms;
+  --eb-sidebar: 224px;
+  --eb-tabbar: 64px;
+}
