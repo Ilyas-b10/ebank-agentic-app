@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -23,7 +23,7 @@ type Step = 'FORM' | 'CONFIRM' | 'DONE';
   imports: [RouterLink, Skeleton, ErrorAlert],
   templateUrl: './credit-new.html',
 })
-export class CreditNew {
+export class CreditNew implements OnInit {
   private readonly credits = inject(CreditService);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
@@ -41,6 +41,11 @@ export class CreditNew {
     ),
     { requireSync: true },
   );
+
+  /** Pre-remplissage depuis le simulateur (?montant=&duree=) : le client verifie et confirme comme d'habitude. */
+  readonly montant = input<string | undefined>();
+  readonly duree = input<string | undefined>();
+  protected readonly fromSimulation = signal(false);
 
   protected readonly step = signal<Step>('FORM');
   protected readonly amountText = signal('');
@@ -81,6 +86,16 @@ export class CreditNew {
 
   protected readonly formatMoney = formatMoney;
   protected readonly formatDuration = formatDuration;
+
+  ngOnInit(): void {
+    const amount = this.montant()?.trim();
+    const duration = this.duree()?.trim();
+    if (amount && duration) {
+      this.amountText.set(amount);
+      this.durationText.set(duration);
+      this.fromSimulation.set(true);
+    }
+  }
 
   protected review(): void {
     this.touched.set(true);

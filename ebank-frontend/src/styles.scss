@@ -1242,3 +1242,9 @@ body {
     outline-color: var(--bs-primary);
   }
 }
+
+.sim-monthly {
+  font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
