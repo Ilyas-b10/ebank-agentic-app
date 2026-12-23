@@ -86,3 +86,15 @@ export function formatDuration(months: number): string {
   const y = `${years} an${years > 1 ? 's' : ''}`;
   return rest ? `${months} mois (${y} et ${rest} mois)` : `${months} mois (${y})`;
 }
+
+/** GET /api/credits/simulation : simulation indicative a mensualites constantes (rien n'est enregistre). */
+export interface CreditSimulation {
+  amount: number;
+  durationMonths: number;
+  /** Taux annuel en pourcentage (ex. 5.5). */
+  annualRate: number;
+  monthlyPayment: number;
+  totalRepaid: number;
+  /** Cout total du credit (interets). */
+  totalCost: number;
+}

@@ -74,6 +74,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/credit-new/credit-new').then((m) => m.CreditNew),
   },
   {
+    path: 'simulateur',
+    title: 'Simulateur de crédit · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/credit-simulator/credit-simulator').then((m) => m.CreditSimulator),
+  },
+  {
     path: 'acces-refuse',
     title: 'Accès refusé · EBank',
     canActivate: [autoLoginPartialRoutesGuard],

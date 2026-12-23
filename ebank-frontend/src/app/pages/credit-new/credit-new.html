@@ -29,6 +29,9 @@
           @case ('FORM') {
             <form class="card fade-up" style="--i: 2" (submit)="$event.preventDefault(); review()" novalidate>
               <div class="card-body p-4">
+                @if (fromSimulation()) {
+                  <div class="alert alert-info small" role="status"><i class="bi bi-calculator me-2"></i>Montant et durée repris de votre simulation : vérifiez-les, puis confirmez votre demande.</div>
+                }
                 @if (serverError()) {
                   <div class="alert alert-danger small" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ serverError() }}</div>
                 }

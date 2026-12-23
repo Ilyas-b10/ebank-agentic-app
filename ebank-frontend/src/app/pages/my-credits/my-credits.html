@@ -3,9 +3,14 @@
     <h1 class="h3 fw-bold mb-1"><i class="bi bi-cash-coin text-primary me-2"></i>Mes demandes de crédit</h1>
     <p class="text-body-secondary mb-0">Vos demandes déposées sur le web ou via Telegram, avec leur statut.</p>
   </div>
-  <a routerLink="/mes-demandes/nouvelle" class="btn btn-primary rounded-pill px-4">
-    <i class="bi bi-plus-lg me-1"></i>Nouvelle demande
-  </a>
+  <div class="d-flex flex-wrap gap-2">
+    <a routerLink="/simulateur" class="btn btn-outline-primary rounded-pill px-4">
+      <i class="bi bi-calculator me-1"></i>Simuler un crédit
+    </a>
+    <a routerLink="/mes-demandes/nouvelle" class="btn btn-primary rounded-pill px-4">
+      <i class="bi bi-plus-lg me-1"></i>Nouvelle demande
+    </a>
+  </div>
 </header>
 
 @switch (state().status) {
