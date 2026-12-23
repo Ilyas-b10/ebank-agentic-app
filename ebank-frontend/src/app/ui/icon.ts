@@ -22,6 +22,7 @@ const ICONS = {
   check: ['m5 12.5 4.5 4.5L19 7.5'],
   'arrow-down': ['M12 5v14m0 0-5-5m5 5 5-5'],
   trend: ['M4 16l6-6 4 4 6-6M14 8h6v6'],
+  'trend-down': ['M4 8l6 6 4-4 6 6M14 16h6v-6'],
   plus: ['M12 5v14M5 12h14'],
   send: ['M5 12h14M13 6l6 6-6 6'],
   clock: ['M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0', 'M12 8v4l3 2'],
