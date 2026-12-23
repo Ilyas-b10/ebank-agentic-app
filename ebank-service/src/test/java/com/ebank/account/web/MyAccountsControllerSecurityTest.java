@@ -3,6 +3,8 @@ package com.ebank.account.web;
 import com.ebank.account.clients.CustomerRestClient;
 import com.ebank.account.dto.BankAccountDto;
 import com.ebank.account.dto.ClientAccountDtos.MyAccountsDto;
+import com.ebank.account.dto.ClientAccountDtos.OwnTransferRequest;
+import com.ebank.account.dto.ClientAccountDtos.OwnTransferResult;
 import com.ebank.account.enums.AccountType;
 import com.ebank.account.repositories.AccountOperationRepository;
 import com.ebank.account.repositories.BankAccountRepository;
@@ -12,10 +14,12 @@ import com.ebank.account.services.BankAccountService;
 import com.ebank.account.services.ClientAccountService;
 import com.ebank.security.KeycloakJwt;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -35,6 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -124,5 +129,46 @@ class MyAccountsControllerSecurityTest {
         when(resolver.customerId(any())).thenReturn(1L);
         mvc.perform(get("/api/accounts/me/C1").param("type", "VIREMENT").with(token("client1", "CLIENT")))
                 .andExpect(status().isBadRequest());
+    }
+    // ------------------------------------------------------------------ virement
+
+    @Test
+    void transferIsForTheTokenOwnerOnlyAndBodyClientIdIsIgnored() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(service.transfer(eq(1L), any())).thenReturn(new OwnTransferResult("SUCCESS", "C1", "S1", 10, "MAD", 90, 110));
+
+        mvc.perform(post("/api/accounts/me/transfer").with(token("client1", "CLIENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sourceAccountId\":\"C1\",\"destinationAccountId\":\"S1\",\"amount\":10,\"customerId\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.sourceBalance").value(90));
+        ArgumentCaptor<OwnTransferRequest> body = ArgumentCaptor.forClass(OwnTransferRequest.class);
+        verify(service).transfer(eq(1L), body.capture());
+        org.assertj.core.api.Assertions.assertThat(body.getValue().amount()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void transferRequiresTheClientRole() throws Exception {
+        mvc.perform(post("/api/accounts/me/transfer").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/accounts/me/transfer").with(token("conseiller1", "CONSEILLER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        verify(service, never()).transfer(any(), any());
+    }
+
+    @Test
+    void transferToAnotherClientsAccountIs404AndInsufficientBalanceIs400() throws Exception {
+        when(resolver.customerId(any())).thenReturn(1L);
+        when(service.transfer(eq(1L), any()))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Compte X9 introuvable"))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solde insuffisant"));
+        String body = "{\"sourceAccountId\":\"C1\",\"destinationAccountId\":\"X9\",\"amount\":10}";
+
+        mvc.perform(post("/api/accounts/me/transfer").with(token("client1", "CLIENT"))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/accounts/me/transfer").with(token("client1", "CLIENT"))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
     }
 }

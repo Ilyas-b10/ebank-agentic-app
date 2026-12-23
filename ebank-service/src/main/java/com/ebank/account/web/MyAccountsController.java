@@ -2,6 +2,8 @@ package com.ebank.account.web;
 
 import com.ebank.account.dto.BankAccountDto;
 import com.ebank.account.dto.ClientAccountDtos.MyAccountsDto;
+import com.ebank.account.dto.ClientAccountDtos.OwnTransferRequest;
+import com.ebank.account.dto.ClientAccountDtos.OwnTransferResult;
 import com.ebank.account.enums.OperationType;
 import com.ebank.account.security.CurrentCustomerResolver;
 import com.ebank.account.services.ClientAccountService;
@@ -9,6 +11,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,5 +47,15 @@ public class MyAccountsController {
                                     @RequestParam(required = false) OperationType type,
                                     Authentication authentication) {
         return service.myAccount(resolver.customerId(authentication), id, type);
+    }
+
+    /**
+     * Virement entre deux comptes du client connecte (les deux doivent lui appartenir, sinon 404).
+     * Le corps ne porte que les comptes, le montant et un motif facultatif : jamais d'identifiant client.
+     */
+    @PostMapping("/transfer")
+    public OwnTransferResult transfer(@RequestBody(required = false) OwnTransferRequest body,
+                                      Authentication authentication) {
+        return service.transfer(resolver.customerId(authentication), body);
     }
 }

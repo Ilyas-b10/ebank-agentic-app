@@ -42,3 +42,21 @@ export const OPERATION_FILTER_LABELS: Record<OperationFilter, string> = {
 export function shortAccountId(id: string): string {
   return '····' + id.replace(/-/g, '').slice(-4);
 }
+
+/** POST /api/accounts/me/transfer : virement entre deux comptes du client (aucun identifiant client). */
+export interface OwnTransferRequest {
+  sourceAccountId: string;
+  destinationAccountId: string;
+  amount: number;
+  description: string | null;
+}
+
+export interface OwnTransferResult {
+  status: string;
+  sourceAccountId: string;
+  destinationAccountId: string;
+  amount: number;
+  currency: string;
+  sourceBalance: number;
+  destinationBalance: number;
+}
