@@ -160,7 +160,7 @@ public class ClientMessagingAgent {
      * Texte d'un resultat d'outil MCP. Le client MCP renvoie la liste des contenus en JSON
      * ([{"type":"text","text":"\"...\""}]) et le texte de l'outil y est lui-meme une chaine JSON.
      */
-    static String toolText(String raw) {
+    public static String toolText(String raw) {
         try {
             JsonNode node = JSON.readTree(raw);
             StringBuilder sb = new StringBuilder();
