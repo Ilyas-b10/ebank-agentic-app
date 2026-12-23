@@ -1,0 +1,261 @@
+@use '../../../design/tokens' as t;
+
+.sim-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eb-space-5);
+  align-items: stretch;
+
+  > * {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+}
+
+.sim-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-6);
+}
+
+.sim-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--eb-space-3);
+}
+
+.sim-input {
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-2);
+
+  .eb-field {
+    width: 160px;
+    text-align: right;
+  }
+}
+
+.sim-err {
+  text-align: right;
+}
+
+.sim-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--eb-text-sm);
+  color: var(--eb-ink-3);
+}
+
+// Curseur : piste claire, partie remplie en bleu (deux aplats superposés), pouce blanc cerclé de bleu.
+.sim-range {
+  --fill: 0;
+  width: 100%;
+  height: var(--eb-target);
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--eb-blue), var(--eb-blue)) 0 50% / calc(var(--fill) * (100% - 28px) + 14px) 6px no-repeat,
+    linear-gradient(var(--eb-blue-line), var(--eb-blue-line)) 0 50% / 100% 6px no-repeat;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--eb-blue);
+  }
+
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--eb-blue);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--eb-blue);
+    outline-offset: 2px;
+  }
+}
+
+// Panneau nuit : la mensualité domine.
+.sim-result {
+  box-sizing: border-box;
+  padding: var(--eb-space-6);
+  border-radius: var(--eb-radius-lg);
+  background: var(--eb-night);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-5);
+
+  :focus-visible {
+    outline-color: #fff;
+  }
+}
+
+.sim-monthly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-1);
+}
+
+.sim-soft {
+  color: #d3d7e8;
+}
+
+.sim-note {
+  margin: 0;
+  padding: var(--eb-space-3) var(--eb-space-4);
+  border-radius: var(--eb-radius);
+  border: 1px solid var(--eb-ink-2);
+  color: #fff;
+}
+
+.sim-costs {
+  margin: 0;
+  padding-top: var(--eb-space-5);
+  border-top: 1px solid #2e3352;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--eb-space-3) var(--eb-space-4);
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: var(--eb-space-2);
+    color: #d3d7e8;
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.sim-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--eb-saffron);
+}
+
+.sim-share {
+  margin: auto 0 0;
+
+  strong {
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.sim-skeleton {
+  height: 66px;
+  width: 70%;
+  background: #2e3352;
+}
+
+.is-stale {
+  opacity: 0.5;
+  transition: opacity var(--eb-medium) ease;
+}
+
+// Comparaison : trois cellules séparées par un filet.
+.sim-cmp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--eb-line);
+  border: 1px solid var(--eb-line);
+  border-radius: var(--eb-radius-lg);
+  overflow: hidden;
+}
+
+.sim-cmp-cell {
+  padding: var(--eb-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-1);
+  background: var(--eb-surface);
+  color: var(--eb-night);
+  text-align: left;
+}
+
+.sim-cmp-btn {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--eb-fast) ease;
+
+  &:hover {
+    background: var(--eb-blue-tint);
+  }
+
+  &:active {
+    background: var(--eb-blue-soft);
+  }
+}
+
+.sim-cmp-current {
+  background: var(--eb-blue-tint);
+  box-shadow: inset 0 0 0 2px var(--eb-blue);
+}
+
+.sim-ink {
+  color: var(--eb-ink-2);
+}
+
+.sim-pick {
+  margin-top: var(--eb-space-2);
+  color: var(--eb-blue);
+}
+
+@media (max-width: t.$eb-breakpoint-desktop - 0.02px) {
+  // Sur mobile la mensualité passe en tête, comme le bandeau nuit de la maquette.
+  .sim-result {
+    order: -1;
+    padding: var(--eb-space-5) var(--eb-space-4);
+    gap: var(--eb-space-4);
+  }
+
+  .sim-quick {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    .eb-chip {
+      padding: var(--eb-space-2) var(--eb-space-1);
+      font-size: var(--eb-text-sm);
+    }
+  }
+
+  .sim-input .eb-field {
+    width: 140px;
+  }
+
+  .sim-cmp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--eb-space-2);
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sim-cmp-cell {
+    padding: var(--eb-space-4);
+    border-radius: var(--eb-radius);
+    border: 1px solid var(--eb-line);
+  }
+
+  // La durée choisie est déjà affichée en tête : on garde les deux alternatives.
+  .sim-cmp-current {
+    display: none;
+  }
+}
