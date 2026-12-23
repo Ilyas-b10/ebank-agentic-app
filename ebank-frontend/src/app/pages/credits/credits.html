@@ -1,198 +1,152 @@
-<header class="page-header fade-up">
-  <div>
-    <h1 class="h3 fw-bold mb-1"><i class="bi bi-cash-coin text-primary me-2"></i>Demandes de crédit</h1>
-    <p class="text-body-secondary mb-0">Toutes les demandes, déposées sur le web ou via Telegram.</p>
-  </div>
-  <button type="button" class="btn btn-outline-secondary rounded-pill px-3" (click)="retry()">
-    <i class="bi bi-arrow-clockwise me-1"></i>Actualiser
-  </button>
-</header>
+<div class="eb-page">
+  <header>
+    <h1 class="eb-h1">Demandes de crédit</h1>
+    <p class="eb-muted m-0" style="margin-top: 4px">
+      Web et Telegram, toutes agences.
+      @if (stats(); as s) { {{ s.pending }} demande{{ s.pending > 1 ? 's' : '' }} en attente. }
+    </p>
+  </header>
 
-<div class="card fade-up mb-3" style="--i: 1">
-  <div class="card-body p-3 p-lg-4">
-    <div class="row g-3 align-items-end">
-      <div class="col-12 col-xl-auto">
-        <span class="form-label small fw-semibold d-block">Statut</span>
-        <div class="btn-group filter-pills flex-wrap" role="group" aria-label="Filtrer par statut">
-          <button type="button" class="btn btn-sm" [class.active]="!status()" (click)="status.set(null)">Tous</button>
-          @for (s of statuses; track s) {
-            <button type="button" class="btn btn-sm" [class.active]="status() === s" (click)="status.set(s)">{{ statusLabels[s] }}</button>
-          }
+  <div class="cr-filters">
+    <eb-chip-group label="Statut" [options]="statusOptions" [(value)]="status" />
+    <eb-chip-group label="Canal" [options]="channelOptions" [(value)]="channel" />
+    <label class="cr-search">
+      <span class="eb-sr-only">Rechercher un client</span>
+      <eb-icon name="search" [size]="20" />
+      <input class="eb-field" type="search" placeholder="Rechercher un client" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </label>
+  </div>
+  <div class="cr-period">
+    <span class="eb-small eb-muted">Déposées</span>
+    <label class="cr-date"><span class="eb-small">du</span>
+      <input class="eb-field" type="date" [value]="from()" (change)="from.set($any($event.target).value)" [attr.aria-invalid]="!!periodError()" aria-describedby="period-err" />
+    </label>
+    <label class="cr-date"><span class="eb-small">au</span>
+      <input class="eb-field" type="date" [value]="to()" (change)="to.set($any($event.target).value)" [attr.aria-invalid]="!!periodError()" aria-describedby="period-err" />
+    </label>
+    <span id="period-err" class="eb-error-text eb-small" role="alert">{{ periodError() }}</span>
+  </div>
+
+  <div class="cr-split">
+    <section class="eb-panel cr-list" aria-label="Liste des demandes" [attr.aria-busy]="state().status === 'LOADING'">
+      @if (state().status === 'ERROR') {
+        <eb-state-message [kind]="state().unavailable ? 'unavailable' : 'error'"
+                          [title]="state().unavailable ? 'Service des crédits indisponible' : 'Impossible de charger les demandes'"
+                          [text]="state().errorMessage" actionLabel="Réessayer" (action)="retry()" />
+      } @else if (state().status === 'LOADING' && !rows().length) {
+        <div class="eb-stack-sm" style="padding: 16px">
+          @for (i of [1, 2, 3, 4, 5]; track i) { <span class="eb-skeleton" style="height: 56px"></span> }
         </div>
-      </div>
-      <div class="col-6 col-md-3 col-xl">
-        <label for="f-channel" class="form-label small fw-semibold">Canal</label>
-        <select id="f-channel" class="form-select form-select-sm" [value]="channel() ?? ''" (change)="onChannelChange($any($event.target).value)">
-          <option value="">Tous</option>
-          @for (c of channels; track c) {
-            <option [value]="c">{{ channelLabels[c] }}</option>
+      } @else if (rows().length) {
+        <table class="cr-table" [class.is-stale]="state().status === 'LOADING'">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 23%">Référence</th>
+              <th scope="col" style="width: 29%">Client</th>
+              <th scope="col" style="width: 26%; text-align: right">Montant</th>
+              <th scope="col" style="width: 22%">Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.id) {
+              <tr [class.is-on]="r.id === selectedId()" (click)="select(r)" data-testid="credit-row">
+                <td>
+                  <button type="button" class="cr-rowbtn" [attr.aria-pressed]="r.id === selectedId()" [attr.aria-label]="rowAria(r)"
+                          (click)="$event.stopPropagation(); select(r)">{{ r.reference }}</button>
+                </td>
+                <td>
+                  <span class="cr-cell">
+                    <span>{{ customerName(r.clientId) }}</span>
+                    <span class="eb-small eb-muted">{{ channelLabels[r.channel] }} · {{ shortDate(r.submittedAt) }}</span>
+                  </span>
+                </td>
+                <td style="text-align: right">
+                  <span class="cr-cell">
+                    <span class="eb-strong eb-nowrap">{{ money(r.amount, 0) }} MAD</span>
+                    <span class="eb-small eb-muted">sur {{ r.durationMonths }} mois</span>
+                  </span>
+                </td>
+                <td><eb-status-badge [status]="r.status" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <eb-state-message [title]="hasFilters() ? 'Aucune demande ne correspond à ces filtres' : 'Aucune demande pour l’instant'"
+                          icon="empty-list" [actionLabel]="hasFilters() ? 'Effacer les filtres' : null" (action)="resetFilters()" />
+      }
+    </section>
+
+    <section class="eb-panel cr-panel" aria-label="Décision" aria-live="polite">
+      @if (selected(); as d) {
+        <div class="cr-panel-head">
+          <h2 class="eb-h2">{{ d.reference }}</h2>
+          <eb-status-badge [status]="d.status" />
+        </div>
+        <div class="cr-summary">
+          <span class="eb-strong">{{ customerName(d.clientId) }}</span>
+          <span class="eb-amount-xl">{{ money(d.amount, 0) }} MAD</span>
+          <span style="color: var(--eb-ink-2)">
+            sur {{ words(d.durationMonths) }}@if (simulation(); as s) {, environ {{ money(s.monthlyPayment, 0) }} MAD par mois}
+          </span>
+        </div>
+        <dl class="eb-dl cr-dl">
+          <dt>Déposée le</dt><dd>{{ longDate(d.submittedAt) }}</dd>
+          <dt>Canal</dt><dd>{{ channelLabels[d.channel] }}</dd>
+        </dl>
+
+        @if (d.status !== 'EN_ATTENTE') {
+          <div class="cr-decided" [class.is-refused]="d.status === 'REFUSEE'" data-testid="decided">
+            <span class="eb-strong">{{ d.status === 'ACCEPTEE' ? 'Acceptée' : 'Refusée' }}@if (d.decidedAt) { le {{ longDate(d.decidedAt) }}}</span>
+            <span>{{ d.decisionReason ? 'Motif : ' + d.decisionReason : 'Aucun motif indiqué.' }}</span>
+          </div>
+        }
+
+        @switch (outcome()?.kind) {
+          @case ('saved') {
+            <p class="eb-alert eb-alert-success m-0" role="status">Décision enregistrée. Le client la voit dans « Mes demandes ».</p>
           }
-        </select>
-      </div>
-      <div class="col-6 col-md-3 col-xl">
-        <label for="f-client" class="form-label small fw-semibold">Client</label>
-        <select id="f-client" class="form-select form-select-sm" (change)="onClientChange($any($event.target).value)">
-          <option value="" [selected]="!clientId()">Tous</option>
-          @for (c of customers(); track c.id) {
-            <option [value]="c.id" [selected]="clientId() === c.id">{{ c.name }}</option>
+          @case ('conflict') {
+            <div class="eb-alert eb-alert-danger" role="alert" data-testid="conflict">
+              <span class="eb-strong">Un autre conseiller a déjà traité cette demande</span>
+              <span>Votre décision n’a pas été enregistrée ; la fiche affiche la décision retenue.</span>
+            </div>
           }
-        </select>
-      </div>
-      <div class="col-6 col-md-3 col-xl">
-        <label for="f-from" class="form-label small fw-semibold">Déposée du</label>
-        <input id="f-from" type="date" class="form-control form-control-sm" [value]="from()" (change)="from.set($any($event.target).value)"
-               [class.is-invalid]="periodError()" />
-      </div>
-      <div class="col-6 col-md-3 col-xl">
-        <label for="f-to" class="form-label small fw-semibold">au</label>
-        <input id="f-to" type="date" class="form-control form-control-sm" [value]="to()" (change)="to.set($any($event.target).value)"
-               [class.is-invalid]="periodError()" />
-      </div>
-      @if (hasFilters()) {
-        <div class="col-12 col-xl-auto">
-          <button type="button" class="btn btn-sm btn-link text-decoration-none px-0" (click)="resetFilters()">
-            <i class="bi bi-x-circle me-1"></i>Réinitialiser
+          @case ('error') {
+            <p class="eb-alert eb-alert-danger m-0" role="alert">{{ $any(outcome()).message }}</p>
+          }
+        }
+
+        @if (d.status === 'EN_ATTENTE' && outcome()?.kind !== 'conflict') {
+          <fieldset class="cr-fieldset">
+            <legend class="eb-label">Votre décision</legend>
+            <div class="eb-choice-grid">
+              <button type="button" class="eb-choice cr-choice" [attr.aria-pressed]="choice() === 'ACCEPTER'" (click)="choose('ACCEPTER')" [disabled]="deciding()">
+                <eb-icon name="check" [stroke]="2" />Accepter
+              </button>
+              <button type="button" class="eb-choice cr-choice" [attr.aria-pressed]="choice() === 'REFUSER'" (click)="choose('REFUSER')" [disabled]="deciding()">
+                <eb-icon name="close" [stroke]="2" />Refuser
+              </button>
+            </div>
+          </fieldset>
+          <label class="eb-stack-sm" style="gap: 8px">
+            <span class="eb-label">{{ choice() === 'REFUSER' ? 'Motif du refus (obligatoire)' : 'Motif (facultatif)' }}</span>
+            <textarea class="eb-field" rows="3" [maxLength]="maxReason" [value]="reason()" (input)="reason.set($any($event.target).value)"
+                      [attr.aria-invalid]="!!reasonError()" aria-describedby="reason-err" [disabled]="deciding()"
+                      [placeholder]="choice() === 'REFUSER' ? 'Le client lira ce motif.' : 'Par exemple : dossier complet.'"></textarea>
+            <span id="reason-err" class="eb-error-text eb-small" role="alert" data-testid="reason-error">{{ reasonError() }}</span>
+          </label>
+          <button type="button" class="eb-btn eb-btn-primary eb-btn-block" (click)="save()" [disabled]="!choice() || deciding()" data-testid="save-decision">
+            @if (deciding()) { <span class="eb-spinner" aria-hidden="true"></span> }
+            {{ saveLabel() }}
           </button>
+        }
+      } @else {
+        <div class="cr-panel-empty">
+          <eb-icon name="document" [size]="32" />
+          <p class="m-0">Choisissez une demande dans la liste pour l’étudier.</p>
         </div>
       }
-    </div>
-    @if (periodError()) {
-      <div class="text-danger small mt-2">{{ periodError() }}</div>
-    }
+    </section>
   </div>
 </div>
-
-@if (notice(); as n) {
-  <div class="alert d-flex align-items-center gap-2 fade-up" [class]="n.tone === 'success' ? 'alert-success' : 'alert-warning'" role="status">
-    <i class="bi" [class]="n.tone === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"></i>
-    <span class="flex-grow-1">{{ n.text }}</span>
-    <button type="button" class="btn-close" (click)="notice.set(null)" aria-label="Fermer"></button>
-  </div>
-}
-
-@switch (state().status) {
-  @case ('LOADING') {
-    <app-skeleton variant="table" [count]="5" />
-  }
-  @case ('ERROR') {
-    <app-error-alert title="Impossible de charger les demandes" [message]="state().errorMessage" (retry)="retry()" />
-  }
-  @case ('LOADED') {
-    @let requests = state().data ?? [];
-    <div class="card fade-up" style="--i: 2">
-      <div class="card-body p-0">
-        <div class="px-4 pt-4 pb-2 fw-semibold">{{ requests.length }} demande(s)</div>
-        <div class="table-responsive">
-          <table class="table table-modern align-middle mb-0" aria-label="Demandes de crédit">
-            <thead>
-              <tr>
-                <th scope="col">Référence</th>
-                <th scope="col">Client</th>
-                <th scope="col" class="text-end">Montant</th>
-                <th scope="col" class="d-none d-md-table-cell">Durée</th>
-                <th scope="col" class="d-none d-lg-table-cell">Canal</th>
-                <th scope="col" class="d-none d-lg-table-cell">Déposée le</th>
-                <th scope="col">Statut</th>
-                <th scope="col" class="text-end">Décision</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of requests; track r.id; let i = $index) {
-                <tr class="fade-up" [style.--i]="i + 3">
-                  <td class="text-nowrap"><span class="font-monospace fw-semibold">{{ r.reference }}</span></td>
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="avatar avatar-sm">{{ customerName(r.clientId).charAt(0) }}</span>
-                      <span class="fw-semibold text-truncate">{{ customerName(r.clientId) }}</span>
-                    </div>
-                  </td>
-                  <td class="text-end fw-semibold text-nowrap">{{ formatMoney(r.amount) }}</td>
-                  <td class="d-none d-md-table-cell text-nowrap">{{ r.durationMonths }} mois</td>
-                  <td class="d-none d-lg-table-cell">
-                    <span class="small text-body-secondary text-nowrap"><i class="bi me-1" [class]="channelIcons[r.channel]"></i>{{ channelLabels[r.channel] }}</span>
-                  </td>
-                  <td class="d-none d-lg-table-cell text-nowrap">{{ r.submittedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
-                    <span class="badge rounded-pill" [class]="statusClasses[r.status]">
-                      <i class="bi me-1" [class]="statusIcons[r.status]"></i>{{ statusLabels[r.status] }}
-                    </span>
-                    @if (r.decisionReason) {
-                      <div class="small mt-1 decision-reason" [title]="r.decisionReason"><i class="bi bi-chat-left-text me-1"></i>{{ r.decisionReason }}</div>
-                    }
-                  </td>
-                  <td class="text-end">
-                    @if (r.status === 'EN_ATTENTE') {
-                      <div class="d-inline-flex gap-1">
-                        <button type="button" class="btn btn-sm btn-success rounded-pill px-3" (click)="openDecision(r, 'ACCEPTER')"
-                                [attr.aria-label]="'Accepter ' + r.reference">
-                          <i class="bi bi-check-lg"></i><span class="d-none d-xxl-inline ms-1">Accepter</span>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" (click)="openDecision(r, 'REFUSER')"
-                                [attr.aria-label]="'Refuser ' + r.reference">
-                          <i class="bi bi-x-lg"></i><span class="d-none d-xxl-inline ms-1">Refuser</span>
-                        </button>
-                      </div>
-                    } @else {
-                      <span class="small text-body-secondary text-nowrap">{{ r.decidedAt | date: 'dd/MM/yyyy' }}</span>
-                    }
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="8" class="text-center text-body-secondary py-5">
-                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>Aucune demande ne correspond à ces filtres.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  }
-}
-
-@if (dialog(); as d) {
-  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="decision-title"
-       (keydown.escape)="closeDecision()" (click)="onBackdropClick($event)">
-    <div class="modal-dialog modal-dialog-centered">
-      <form class="modal-content decision-modal" (submit)="$event.preventDefault(); confirmDecision()">
-        <div class="modal-header border-0 pb-0">
-          <h2 id="decision-title" class="modal-title h5 fw-bold">
-            @if (d.decision === 'ACCEPTER') {
-              <i class="bi bi-check-circle-fill text-success me-2"></i>Accepter la demande
-            } @else {
-              <i class="bi bi-x-circle-fill text-danger me-2"></i>Refuser la demande
-            }
-          </h2>
-          <button type="button" class="btn-close" (click)="closeDecision()" aria-label="Fermer"></button>
-        </div>
-        <div class="modal-body">
-          <p class="mb-3">
-            <span class="font-monospace fw-semibold">{{ d.request.reference }}</span> ·
-            {{ customerName(d.request.clientId) }} · {{ formatMoney(d.request.amount) }} sur {{ d.request.durationMonths }} mois
-          </p>
-          <label for="decision-reason" class="form-label fw-semibold">
-            Motif @if (d.decision === 'REFUSER') { <span class="text-danger">(obligatoire)</span> } @else { <span class="text-body-secondary fw-normal">(facultatif)</span> }
-          </label>
-          <textarea id="decision-reason" class="form-control" rows="3" [attr.maxlength]="maxReason"
-                    [placeholder]="d.decision === 'REFUSER' ? 'ex. Taux d\'endettement trop élevé' : 'ex. Dossier complet'"
-                    [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
-          <div class="form-text text-end">{{ reason().length }} / {{ maxReason }}</div>
-          @if (dialogError()) {
-            <div class="alert alert-danger small mt-2 mb-0" role="alert">{{ dialogError() }}</div>
-          }
-        </div>
-        <div class="modal-footer border-0 pt-0">
-          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeDecision()" [disabled]="deciding()">Annuler</button>
-          <button type="submit" class="btn rounded-pill px-4" [class]="d.decision === 'ACCEPTER' ? 'btn-success' : 'btn-danger'"
-                  [disabled]="deciding() || reasonMissing()">
-            @if (deciding()) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
-            {{ d.decision === 'ACCEPTER' ? 'Confirmer l\'acceptation' : 'Confirmer le refus' }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-  <div class="modal-backdrop fade show" (click)="closeDecision()"></div>
-}
