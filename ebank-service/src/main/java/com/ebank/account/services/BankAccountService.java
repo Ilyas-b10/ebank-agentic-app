@@ -119,13 +119,20 @@ public class BankAccountService {
     }
 
     public void transfer(String accountSource, String accountDestination, double amount) {
+        transfer(accountSource, accountDestination, amount,
+                "Transfer to " + accountDestination, "Transfer from " + accountSource);
+    }
+
+    /** Virement avec libelles choisis par l'appelant : un debit sur la source, un credit sur la destination. */
+    public void transfer(String accountSource, String accountDestination, double amount,
+                         String debitDescription, String creditDescription) {
         if (accountSource == null || accountDestination == null || accountSource.equals(accountDestination)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Source and destination accounts must be provided and different");
         }
         String transferId = UUID.randomUUID().toString();
-        debit(accountSource, amount, "Transfer to " + accountDestination, OperationCategory.TRANSFER, transferId);
-        credit(accountDestination, amount, "Transfer from " + accountSource, OperationCategory.TRANSFER, transferId);
+        debit(accountSource, amount, debitDescription, OperationCategory.TRANSFER, transferId);
+        credit(accountDestination, amount, creditDescription, OperationCategory.TRANSFER, transferId);
     }
 
     // ------------------------------------------------------------------

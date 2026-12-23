@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { LoadState } from '../../core/models/state.model';
 import {
@@ -23,7 +24,7 @@ import { Skeleton } from '../../shared/skeleton';
  */
 @Component({
   selector: 'app-my-accounts',
-  imports: [DatePipe, Skeleton, ErrorAlert],
+  imports: [DatePipe, RouterLink, Skeleton, ErrorAlert],
   templateUrl: './my-accounts.html',
 })
 export class MyAccounts {

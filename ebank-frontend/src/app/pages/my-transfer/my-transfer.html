@@ -1,0 +1,157 @@
+<header class="page-header fade-up">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-arrow-left-right text-primary me-2"></i>Virement entre mes comptes</h1>
+    <p class="text-body-secondary mb-0">Transférez un montant d'un de vos comptes vers un autre : vous confirmerez avant l'envoi.</p>
+  </div>
+  <a routerLink="/mes-comptes" class="btn btn-outline-secondary rounded-pill px-4">
+    <i class="bi bi-arrow-left me-1"></i>Mes comptes
+  </a>
+</header>
+
+<ol class="credit-steps fade-up mb-4" style="--i: 1" aria-label="Étapes du virement">
+  <li [class.active]="step() === 'FORM'" [class.done]="step() !== 'FORM'"><span>1</span>Saisie</li>
+  <li [class.active]="step() === 'CONFIRM'" [class.done]="step() === 'DONE'"><span>2</span>Confirmation</li>
+  <li [class.active]="step() === 'DONE'"><span>3</span>Terminé</li>
+</ol>
+
+@switch (state().status) {
+  @case ('LOADING') {
+    <app-skeleton variant="lines" [count]="4" />
+  }
+  @case ('ERROR') {
+    <app-error-alert title="Impossible de charger vos comptes" [message]="state().errorMessage" (retry)="retry()" />
+  }
+  @case ('LOADED') {
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-6">
+        @switch (step()) {
+          @case ('FORM') {
+            <form class="card fade-up" style="--i: 2" (submit)="$event.preventDefault(); review()" novalidate>
+              <div class="card-body p-4">
+                @if (serverError()) {
+                  <div class="alert alert-danger small" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ serverError() }}</div>
+                }
+                @if (accounts().length < 2) {
+                  <div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-2"></i>{{ accountError() }}</div>
+                } @else {
+                  <div class="mb-4">
+                    <label for="source" class="form-label fw-semibold">Compte à débiter</label>
+                    <select id="source" name="source" class="form-select form-select-lg" [value]="sourceId()"
+                            (change)="sourceId.set($any($event.target).value)">
+                      @for (a of accounts(); track a.id) {
+                        <option [value]="a.id" [selected]="a.id === sourceId()">{{ accountLabel(a) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="mb-4">
+                    <label for="destination" class="form-label fw-semibold">Compte à créditer</label>
+                    <select id="destination" name="destination" class="form-select form-select-lg" [value]="destinationId()"
+                            (change)="destinationId.set($any($event.target).value)"
+                            [class.is-invalid]="touched() && accountError()">
+                      @for (a of destinations(); track a.id) {
+                        <option [value]="a.id" [selected]="a.id === destinationId()">{{ accountLabel(a) }}</option>
+                      }
+                    </select>
+                    @if (touched() && accountError()) {
+                      <div class="invalid-feedback">{{ accountError() }}</div>
+                    }
+                  </div>
+                  <div class="mb-4">
+                    <label for="amount" class="form-label fw-semibold">Montant</label>
+                    <div class="input-group">
+                      <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-lg"
+                             placeholder="ex. 1500" [value]="amountText()" (input)="amountText.set($any($event.target).value)"
+                             [class.is-invalid]="touched() && amountError()" aria-describedby="amount-help" />
+                      <span class="input-group-text">{{ source()?.currency ?? 'MAD' }}</span>
+                      @if (touched() && amountError()) {
+                        <div class="invalid-feedback">{{ amountError() }}</div>
+                      }
+                    </div>
+                    @if (source(); as s) {
+                      <div id="amount-help" class="form-text">Disponible : {{ formatMoney(s.balance, s.currency) }}.</div>
+                    }
+                  </div>
+                  <div class="mb-4">
+                    <label for="label" class="form-label fw-semibold">Motif <span class="text-body-secondary fw-normal">(facultatif)</span></label>
+                    <input id="label" name="label" type="text" class="form-control" [maxLength]="maxLabel" placeholder="ex. Épargne du mois"
+                           [value]="label()" (input)="label.set($any($event.target).value)" [class.is-invalid]="touched() && labelError()" />
+                    @if (touched() && labelError()) {
+                      <div class="invalid-feedback">{{ labelError() }}</div>
+                    }
+                  </div>
+                  <div class="d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">
+                      Vérifier le virement<i class="bi bi-arrow-right ms-2"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            </form>
+          }
+          @case ('CONFIRM') {
+            <div class="card fade-up" style="--i: 2">
+              <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Confirmez votre virement</h2>
+                <p class="text-body-secondary small mb-4">Vérifiez les informations : rien n'est exécuté avant votre confirmation.</p>
+                <dl class="row recap mb-4" data-testid="transfer-recap">
+                  <dt class="col-5 text-body-secondary fw-normal">Montant</dt>
+                  <dd class="col-7 fw-bold fs-5 mb-3">{{ formatMoney(amount()!, source()!.currency) }}</dd>
+                  <dt class="col-5 text-body-secondary fw-normal">Depuis</dt>
+                  <dd class="col-7 fw-semibold mb-3">{{ typeLabels[source()!.type] }} {{ shortId(source()!.id) }}</dd>
+                  <dt class="col-5 text-body-secondary fw-normal">Vers</dt>
+                  <dd class="col-7 fw-semibold mb-3">{{ typeLabels[destination()!.type] }} {{ shortId(destination()!.id) }}</dd>
+                  @if (label().trim()) {
+                    <dt class="col-5 text-body-secondary fw-normal">Motif</dt>
+                    <dd class="col-7 mb-3">{{ label().trim() }}</dd>
+                  }
+                  <dt class="col-5 text-body-secondary fw-normal">Solde après virement</dt>
+                  <dd class="col-7 mb-0">{{ formatMoney(source()!.balance - amount()!, source()!.currency) }}</dd>
+                </dl>
+                @if (serverError()) {
+                  <div class="alert alert-danger small" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ serverError() }}</div>
+                }
+                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                  <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="edit()" [disabled]="submitting()">
+                    <i class="bi bi-pencil me-1"></i>Modifier
+                  </button>
+                  <button type="button" class="btn btn-primary rounded-pill px-4" (click)="confirm()" [disabled]="submitting()">
+                    @if (submitting()) {
+                      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Virement…
+                    } @else {
+                      <i class="bi bi-check2-circle me-1"></i>Confirmer le virement
+                    }
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+          @case ('DONE') {
+            @if (result(); as r) {
+              <div class="card fade-up text-center" style="--i: 2">
+                <div class="card-body p-5">
+                  <span class="stat-icon tone-emerald mb-3" style="width: 4rem; height: 4rem; font-size: 2rem"><i class="bi bi-check-lg"></i></span>
+                  <h2 class="h4 fw-bold mb-2">Virement effectué</h2>
+                  <p class="text-body-secondary mb-4">{{ formatMoney(r.amount, r.currency) }} ont été transférés.</p>
+                  <dl class="row text-start recap mx-auto mb-4" style="max-width: 24rem">
+                    <dt class="col-7 text-body-secondary fw-normal">Nouveau solde {{ shortId(r.sourceAccountId) }}</dt>
+                    <dd class="col-5 fw-semibold text-end">{{ formatMoney(r.sourceBalance, r.currency) }}</dd>
+                    <dt class="col-7 text-body-secondary fw-normal">Nouveau solde {{ shortId(r.destinationAccountId) }}</dt>
+                    <dd class="col-5 fw-semibold text-end mb-0">{{ formatMoney(r.destinationBalance, r.currency) }}</dd>
+                  </dl>
+                  <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    <a routerLink="/mes-comptes" [queryParams]="{ compte: r.sourceAccountId }" class="btn btn-primary rounded-pill px-4">
+                      <i class="bi bi-list-ul me-1"></i>Voir l'historique
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="restart()">
+                      <i class="bi bi-plus-lg me-1"></i>Nouveau virement
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+}

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { MyAccount, MyAccounts } from '../models/my-account.model';
+import { MyAccount, MyAccounts, OwnTransferRequest, OwnTransferResult } from '../models/my-account.model';
 
 /**
  * Espace client d'ebank-service (/api/accounts/me), via la gateway. Aucun identifiant client n'est envoye :
@@ -21,5 +21,10 @@ export class MyAccountsService {
   /** Un compte du client et son historique (404 si le compte n'est pas le sien). */
   getAccount(id: string): Observable<MyAccount> {
     return this.http.get<MyAccount>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+  }
+
+  /** Virement entre deux de ses comptes (le serveur verifie l'appartenance et le solde). */
+  transfer(body: OwnTransferRequest): Observable<OwnTransferResult> {
+    return this.http.post<OwnTransferResult>(`${this.baseUrl}/transfer`, body);
   }
 }
