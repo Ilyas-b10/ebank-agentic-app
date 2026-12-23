@@ -1,104 +1,187 @@
-<section class="hero-card fade-up mb-4">
-  <div class="position-relative">
-    <p class="hero-date mb-1">{{ today | date: 'EEEE d MMMM y' }}</p>
-    <h1 class="h3 fw-bold mb-2">Bienvenue sur votre espace EBank</h1>
-    <p class="mb-0 hero-sub">Vue d'ensemble des clients, des comptes et des soldes, en direct depuis vos microservices.</p>
-  </div>
-  <a routerLink="/bot" class="btn btn-light rounded-pill px-4 py-2 fw-semibold hero-cta position-relative">
-    <i class="bi bi-stars me-2 text-primary"></i>Demander à l'assistant
-  </a>
-</section>
-
-<app-credit-stats-panel />
-
-<app-operations-analytics-panel />
-
-<h2 class="h5 fw-bold mb-3 fade-up"><i class="bi bi-wallet2 text-primary me-2"></i>Clients et comptes</h2>
-
-@switch (state().status) {
-  @case ('LOADING') {
-    <app-skeleton variant="stats" [count]="4" />
-    <div class="row g-3 g-lg-4 mt-1">
-      <div class="col-lg-7"><app-skeleton variant="chart" /></div>
-      <div class="col-lg-5"><app-skeleton variant="table" [count]="5" /></div>
+<div class="eb-page">
+  <header class="eb-page-header">
+    <div>
+      <h1 class="eb-h1">Tableau de bord</h1>
+      <p>{{ today }}</p>
     </div>
-  }
-  @case ('ERROR') {
-    <app-error-alert title="Impossible de charger le tableau de bord" [message]="state().errorMessage" (retry)="retry()" />
-  }
-  @case ('LOADED') {
-    <div class="row g-3 g-lg-4">
-      @for (s of stats(); track s.label; let i = $index) {
-        <div class="col-6 col-xl-3">
-          <div class="card stat-card card-hover h-100 fade-up" [style.--i]="i + 1">
-            <div class="card-body p-4">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <span class="text-body-secondary fw-semibold small text-uppercase ls-wide">{{ s.label }}</span>
-                <span class="stat-icon" [class]="'tone-' + s.tone"><i class="bi" [class]="s.icon"></i></span>
-              </div>
-              <div class="stat-value">{{ s.value }}@if (s.unit) { <span class="stat-unit">{{ s.unit }}</span>}</div>
-              <div class="small text-body-secondary mt-1">{{ s.hint }}</div>
-            </div>
-          </div>
+    <a routerLink="/credits" [queryParams]="{ status: 'EN_ATTENTE' }" class="eb-btn eb-btn-primary">Traiter les demandes</a>
+  </header>
+
+  <!-- Demandes en attente : l'element dominant de l'ecran -->
+  <section class="eb-panel db-pending" aria-labelledby="h-pending">
+    @switch (pending().status) {
+      @case ('LOADING') {
+        <div class="db-pending-count"><span class="eb-skeleton" style="height: 120px"></span></div>
+        <div class="db-pending-list eb-stack-sm" style="padding: 16px 24px" aria-busy="true" aria-label="Chargement des demandes">
+          @for (i of [1, 2, 3, 4]; track i) { <span class="eb-skeleton" style="height: 48px"></span> }
         </div>
+      }
+      @case ('ERROR') {
+        <div style="flex: 1 1 100%">
+          <h2 id="h-pending" class="eb-sr-only">Demandes en attente</h2>
+          <eb-state-message [kind]="pending().unavailable ? 'unavailable' : 'error'"
+                            [title]="pending().unavailable ? 'Service des crédits indisponible' : 'Impossible de charger les demandes en attente'"
+                            [text]="pending().errorMessage" actionLabel="Réessayer" (action)="retryPending()" />
+        </div>
+      }
+      @case ('LOADED') {
+        @let all = pending().data!.requests;
+        <div class="db-pending-count">
+          <h2 id="h-pending" class="eb-strong m-0" style="font-size: inherit">Demandes en attente</h2>
+          <div class="eb-amount-xxl" data-testid="pending-count">{{ all.length }}</div>
+          @if (oldestWait(); as w) {
+            <p class="m-0" style="color: var(--eb-ink-2)">La plus ancienne attend <strong class="eb-strong" style="color: var(--eb-night)">{{ w.toLowerCase() }}</strong>.</p>
+          } @else {
+            <p class="m-0" style="color: var(--eb-ink-2)">Rien à traiter pour l’instant.</p>
+          }
+        </div>
+        <div class="db-pending-list">
+          @for (r of pendingRows(); track r.id; let first = $first) {
+            <a class="eb-row db-row" [routerLink]="['/credits']" [queryParams]="{ status: 'EN_ATTENTE', demande: r.id }" [attr.aria-label]="rowAria(r)">
+              <span class="db-ref">{{ r.reference }}</span>
+              <span class="eb-row-main">
+                <span>{{ clientName(r.clientId) }}</span>
+                <span class="eb-small eb-muted">{{ words(r.durationMonths) }} · {{ channelLabels[r.channel] }}</span>
+              </span>
+              <span class="db-amount">{{ money(r.amount, 0) }} MAD</span>
+              <span class="db-wait">
+                @if (first) { <span class="eb-badge eb-badge-accent">{{ wait(r.submittedAt) }}</span> }
+                @else { <span class="eb-small eb-muted eb-nowrap">{{ wait(r.submittedAt) }}</span> }
+              </span>
+            </a>
+          } @empty {
+            <eb-state-message title="Aucune demande en attente" text="Les nouvelles demandes, web ou Telegram, apparaîtront ici." icon="check" />
+          }
+          @if (all.length > pendingRows().length) {
+            <a routerLink="/credits" [queryParams]="{ status: 'EN_ATTENTE' }" class="db-more">Voir les {{ all.length }} demandes en attente</a>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  <!-- Decisions -->
+  <section class="eb-stack" aria-labelledby="h-stats">
+    <div class="eb-page-header" style="gap: 12px">
+      <h2 id="h-stats" class="eb-h2">Décisions</h2>
+      <eb-chip-group label="Période" [options]="periodOptions" [(value)]="period" />
+    </div>
+    @switch (stats().status) {
+      @case ('LOADING') {
+        <span class="eb-skeleton" style="height: 104px; border-radius: 16px" aria-hidden="true"></span>
+      }
+      @case ('ERROR') {
+        <div class="eb-panel">
+          <eb-state-message [kind]="stats().unavailable ? 'unavailable' : 'error'" title="Indicateurs indisponibles"
+                            [text]="stats().errorMessage" actionLabel="Réessayer" (action)="retryStats()" />
+        </div>
+      }
+      @case ('LOADED') {
+        @let s = stats().data!;
+        <dl class="eb-panel db-stats">
+          <div><dt>Acceptées</dt><dd data-testid="stat-accepted">{{ s.accepted }}</dd></div>
+          <div><dt>Refusées</dt><dd data-testid="stat-refused">{{ s.refused }}</dd></div>
+          <div><dt>Délai moyen, dépôt à décision</dt><dd data-testid="stat-delay">{{ s.averageDecisionDelay ?? '—' }}</dd></div>
+        </dl>
+      }
+    }
+  </section>
+
+  <!-- Activite des comptes -->
+  <section class="eb-stack" aria-labelledby="h-act">
+    <div class="eb-page-header" style="gap: 12px">
+      <h2 id="h-act" class="eb-h2">Activité des comptes, 30 dernières minutes</h2>
+      @switch (live()) {
+        @case ('live') {
+          <span class="db-live is-live" role="status" data-testid="live-status">
+            <span class="db-dot db-pulse" aria-hidden="true"></span>En direct
+            @if (recent()[0]; as op) { <span class="db-live-sub">· dernière opération à {{ time(op.operationDate) }}</span> }
+          </span>
+        }
+        @case ('offline') {
+          <span class="db-live is-down" role="status" data-testid="live-status"><span class="db-dot" aria-hidden="true"></span>Flux interrompu</span>
+        }
+        @default {
+          <span class="db-live" role="status" data-testid="live-status"><span class="db-dot" aria-hidden="true"></span>Connexion au flux…</span>
+        }
       }
     </div>
 
-    <div class="row g-3 g-lg-4 mt-1">
-      <div class="col-lg-7">
-        <div class="card h-100 fade-up" style="--i: 5" data-testid="balance-by-type">
-          <div class="card-body p-4 chart-card-body">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <div>
-                <h2 class="h6 fw-bold mb-0">Soldes par type de compte</h2>
-                <span class="small text-body-secondary">Somme des soldes en MAD</span>
+    @if (live() === 'offline') {
+      <div class="db-banner" role="alert">
+        <p class="m-0">
+          Le flux en direct est coupé. Reconnexion automatique en cours ; en attendant, les chiffres sont actualisés toutes les 15 s
+          @if (lastUpdate()) { (dernière mise à jour à {{ time(lastUpdate()) }}) }.
+        </p>
+        <button type="button" class="eb-btn eb-btn-secondary eb-btn-sm" (click)="refreshNow()">Actualiser</button>
+      </div>
+    }
+
+    @switch (activity().status) {
+      @case ('LOADING') {
+        <span class="eb-skeleton" style="height: 360px; border-radius: 16px" aria-hidden="true"></span>
+      }
+      @case ('ERROR') {
+        <div class="eb-panel">
+          <eb-state-message [kind]="activity().unavailable ? 'unavailable' : 'error'"
+                            [title]="activity().unavailable ? 'Service d’analyse indisponible' : 'Impossible de charger l’activité'"
+                            [text]="activity().errorMessage" actionLabel="Réessayer" (action)="retryActivity()" />
+        </div>
+      }
+      @case ('LOADED') {
+        @let a = activity().data!;
+        <div class="eb-panel db-activity">
+          <div class="db-chart">
+            <dl class="db-kpis">
+              <div><dt>Opérations</dt><dd data-testid="ops-count">{{ a.totals.count }}</dd></div>
+              <div><dt>Débits</dt><dd>{{ money(a.totals.debit.total) }}</dd></div>
+              <div><dt>Crédits</dt><dd>{{ money(a.totals.credit.total) }}</dd></div>
+              <div><dt>Comptes actifs</dt><dd>{{ a.activeAccounts }}</dd></div>
+            </dl>
+            @if (bars().length) {
+              <div class="db-legend-row">
+                <p class="m-0" aria-live="polite" style="color: var(--eb-ink-2)">
+                  @if (selectedPoint(); as sp) { <strong class="eb-strong" style="color: var(--eb-night)">{{ sp.time }}</strong> : {{ describe(sp.point) }} }
+                </p>
+                <div class="db-legend">
+                  <span><span class="db-swatch" style="background: var(--eb-night)"></span>Débits</span>
+                  <span><span class="db-swatch" style="background: var(--eb-chart-light)"></span>Crédits</span>
+                </div>
               </div>
-              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">{{ chart().rows.length }} {{ chart().rows.length > 1 ? 'types' : 'type' }}</span>
-            </div>
-            @if (chart().values.length) {
-              <app-balance-chart [labels]="chart().labels" [values]="chart().values" [colors]="chart().colors" ariaLabel="Soldes par type de compte" />
-              <div class="balance-legend">
-                @for (r of chart().rows; track r.type) {
-                  <div data-testid="balance-type" [attr.data-type]="r.type">
-                    <div class="small fw-semibold"><span class="legend-swatch" [style.background]="r.color"></span>{{ r.label }}</div>
-                    <div class="fw-bold">{{ formatMoney(r.total) }}</div>
-                    <div class="small text-body-secondary">{{ r.count }} compte(s) · {{ r.share }} % du total</div>
-                  </div>
+              <div class="db-bars" role="group" aria-label="Montants par minute, choisissez une barre pour voir le détail">
+                @for (b of bars(); track b.point.start) {
+                  <button type="button" class="db-bar" [attr.aria-pressed]="b.selected" [attr.aria-label]="b.aria" (click)="selectedBar.set(b.point.start)">
+                    <span class="db-seg" [style.height.%]="b.credit" style="background: var(--eb-chart-light); border-radius: 2px 2px 0 0"></span>
+                    <span class="db-seg" [style.height.%]="b.debit" style="background: var(--eb-night)"></span>
+                  </button>
                 }
               </div>
-            } @else {
-              <p class="text-body-secondary text-center py-5 mb-0">Aucun compte à afficher.</p>
+              <div class="db-axis" aria-hidden="true">
+                @for (t of axis(); track $index) { <span>{{ t }}</span> }
+              </div>
+            }
+            @if (!a.totals.count) {
+              <p class="eb-muted m-0" data-testid="ops-empty">Aucune opération sur les 30 dernières minutes. Un dépôt, un retrait ou un virement apparaîtra ici en direct.</p>
             }
           </div>
-        </div>
-      </div>
-
-      <div class="col-lg-5">
-        <div class="card h-100 fade-up" style="--i: 6">
-          <div class="card-body p-4">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-              <h2 class="h6 fw-bold mb-0">Comptes les mieux dotés</h2>
-              <a routerLink="/accounts" class="small fw-semibold text-decoration-none">Tout voir <i class="bi bi-arrow-right"></i></a>
-            </div>
-            <ul class="list-unstyled mb-0 top-list">
-              @for (a of topAccounts(); track a.id) {
-                <li>
-                  <a [routerLink]="['/accounts', a.id]" class="top-item">
-                    <span class="avatar">{{ (a.customer?.name ?? '?').charAt(0) }}</span>
-                    <span class="flex-grow-1 min-w-0">
-                      <span class="d-block fw-semibold text-truncate">{{ a.customer?.name ?? 'Client #' + a.customerId }}</span>
-                      <span class="d-block small text-body-secondary">{{ typeLabels[a.type] }}</span>
-                    </span>
-                    <span class="fw-bold text-nowrap">{{ formatMoney(a.balance, a.currency) }}</span>
-                  </a>
+          <div class="db-recent">
+            <h3 class="eb-strong m-0" style="font-size: inherit">Dernières opérations</h3>
+            <ul class="db-recent-list">
+              @for (op of recent(); track op.eventId) {
+                <li data-testid="last-operation">
+                  <span class="eb-row-main">
+                    <span>{{ categoryLabels[op.category] }} {{ op.type === 'DEBIT' ? '(débit)' : '(crédit)' }}</span>
+                    <span class="eb-small eb-muted">{{ time(op.operationDate) }} · <a [routerLink]="['/accounts', op.accountId]">compte {{ shortId(op.accountId) }}</a></span>
+                  </span>
+                  <span class="eb-strong eb-nowrap">{{ op.type === 'DEBIT' ? '−' : '+' }}{{ money(op.amount) }}</span>
                 </li>
               } @empty {
-                <li class="text-body-secondary small">Aucun compte.</li>
+                <li class="eb-muted">Aucune opération reçue depuis l’ouverture de la page.</li>
               }
             </ul>
           </div>
         </div>
-      </div>
-    </div>
-  }
-}
+      }
+    }
+  </section>
+</div>
