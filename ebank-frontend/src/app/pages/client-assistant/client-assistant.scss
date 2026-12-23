@@ -1,0 +1,318 @@
+@use '../../../design/tokens' as t;
+
+// Hauteur de l'écran moins les marges de la coque : la conversation défile, la zone de saisie reste en bas.
+.as-page {
+  height: calc(100dvh - 2 * var(--eb-space-6));
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-4);
+}
+
+.as-header,
+.as-log,
+.as-composer {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.as-scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.as-log {
+  box-sizing: border-box;
+  padding: var(--eb-space-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-5);
+}
+
+.as-empty {
+  padding: var(--eb-space-7) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--eb-space-2);
+  text-align: center;
+}
+
+// Client : bulle nuit à droite.
+.as-user {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.as-bubble {
+  margin: 0;
+  max-width: 70%;
+  padding: var(--eb-space-3) var(--eb-space-4);
+  border-radius: var(--eb-radius-lg) var(--eb-radius-lg) 4px var(--eb-radius-lg);
+  background: var(--eb-night);
+  color: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Assistant : texte simple, étoile en avatar.
+.as-ai {
+  display: flex;
+  gap: var(--eb-space-3);
+  align-items: flex-start;
+}
+
+.as-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--eb-blue-soft);
+  display: grid;
+  place-items: center;
+}
+
+.as-ai-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: var(--eb-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-2);
+  overflow-wrap: anywhere;
+
+  // Tableaux du rendu Markdown : pas de texte sous 14 px.
+  ::ng-deep .md-table {
+    font-size: var(--eb-text-sm);
+  }
+}
+
+.as-error {
+  color: var(--eb-red-strong);
+}
+
+.as-typing {
+  display: inline-flex;
+  gap: var(--eb-space-1);
+  padding: var(--eb-space-2) 0;
+
+  span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--eb-ink-4);
+    animation: as-blink 1.2s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+  }
+}
+
+@keyframes as-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.as-link {
+  min-height: var(--eb-target);
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+// Carte de confirmation : bordée, en-tête propre, nettement distincte des messages de l'assistant.
+.as-card {
+  margin-left: 44px;
+  background: var(--eb-surface);
+  border: 1px solid var(--eb-blue-line);
+  border-radius: var(--eb-radius-lg);
+  overflow: hidden;
+}
+
+.as-card-head {
+  padding: var(--eb-space-3) var(--eb-space-5);
+  background: var(--eb-bg);
+  border-bottom: 1px solid var(--eb-line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--eb-space-3);
+
+  &.is-done {
+    background: var(--eb-green-bg);
+
+    .as-card-title {
+      color: var(--eb-green);
+    }
+  }
+}
+
+.as-card-title {
+  margin: 0;
+  font-size: var(--eb-text-md);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-2);
+}
+
+.as-ink {
+  color: var(--eb-ink-2);
+}
+
+.as-card-body {
+  padding: var(--eb-space-5);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--eb-space-5);
+
+  &.is-muted {
+    opacity: 0.55;
+  }
+}
+
+.as-card-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--eb-space-1) var(--eb-space-4);
+
+  dt {
+    color: var(--eb-ink-3);
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.as-card-foot {
+  padding: var(--eb-space-4) var(--eb-space-5);
+  border-top: 1px solid var(--eb-line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--eb-space-3);
+}
+
+.as-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eb-space-2);
+  color: var(--eb-ink-2);
+
+  &.is-expired {
+    color: var(--eb-red-strong);
+  }
+}
+
+.as-card-actions {
+  display: flex;
+  gap: var(--eb-space-3);
+}
+
+.as-confirm {
+  min-width: 160px;
+}
+
+.as-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-3);
+}
+
+.as-form {
+  display: flex;
+  gap: var(--eb-space-3);
+  align-items: flex-end;
+}
+
+.as-input {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  textarea {
+    display: block;
+    padding: var(--eb-space-3) var(--eb-space-4);
+    resize: none;
+  }
+}
+
+.as-send {
+  flex: none;
+  width: var(--eb-control);
+  height: var(--eb-control);
+}
+
+@media (max-width: t.$eb-breakpoint-desktop - 0.02px) {
+  // Hauteur disponible entre l'en-tête mobile (69 px) et la barre d'onglets.
+  .as-page {
+    height: calc(
+      100dvh - 69px - var(--eb-tabbar) - 2 * var(--eb-space-5) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    min-height: 360px;
+    gap: var(--eb-space-3);
+  }
+
+  .as-bubble {
+    max-width: 80%;
+  }
+
+  .as-card {
+    margin-left: 0;
+  }
+
+  .as-card-head,
+  .as-card-body,
+  .as-card-foot {
+    padding-left: var(--eb-space-4);
+    padding-right: var(--eb-space-4);
+  }
+
+  .as-card-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--eb-space-4);
+  }
+
+  .as-card-dl {
+    grid-template-columns: 1fr auto;
+  }
+
+  .as-card-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .as-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .as-confirm {
+    min-width: 0;
+  }
+
+  // Suggestions sur une ligne qui défile.
+  .as-suggestions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
