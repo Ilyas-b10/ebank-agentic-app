@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Conseiller, demandes de crédit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.btn,.chip,.choice,.nav a,.t tbody tr{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-p:disabled{background:#E1E4EE;color:#5A6079;cursor:not-allowed;transform:none}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:hover{background:#F0F2FA;border-color:#A9B3F7}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.btn-q{background:transparent;color:#474D66;border:0}
+.btn-q:hover{background:#EDEFF5;color:#12162B}
+.chip{background:#FFFFFF;color:#474D66;border:1px solid #E1E4EE}
+.chip:hover{background:#F0F2FA;color:#12162B}
+.chip-on,.chip-on:hover{background:#2B3FD6;color:#FFFFFF;border-color:#2B3FD6}
+.choice{background:#FFFFFF;border:1px solid #C9CFEA;color:#12162B}
+.choice:hover{border-color:#A9B3F7;background:#F7F8FD}
+.choice-on,.choice-on:hover{background:#F3F5FE;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6;color:#2233B5}
+.field{border:1px solid #858CA8;background:#FFFFFF;transition:border-color .15s ease,box-shadow .15s ease}
+.field:hover{border-color:#474D66}
+.field:focus{outline:none;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.field[aria-invalid=true]{border-color:#C2312B;box-shadow:0 0 0 1px #C2312B}
+.nav a:hover{background:#F0F2FA}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E4EE}
+.t tbody tr:last-child td{border-bottom:0}
+.t tbody tr{cursor:pointer}
+.t tbody tr:hover td{background:#F7F8FD}
+.t tbody tr.on td{background:#F3F5FE}
+.t tbody tr.on td:first-child{box-shadow:inset 3px 0 0 #2B3FD6}
+.rowbtn{background:transparent;border:0;padding:0;font-weight:600;color:#12162B;text-align:left}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-wrap: wrap; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<aside style="flex: 1 0 224px; box-sizing: border-box; padding: 32px 16px; background: #FFFFFF; border-right: 1px solid #E1E4EE; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px">
+<svg width="32" height="32" viewBox="0 0 80 80" aria-hidden="true"><path fill="#2B3FD6" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path><circle cx="40" cy="40" r="11" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">EBank</span>
+</div>
+<nav class="nav" aria-label="Navigation conseiller" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="ConseillerTableau.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"></path></svg>Tableau de bord</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.7.6 2.8 2.4 3 5.5"></path></svg>Clients</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="ConseillerCredits.dc.html" aria-current="page" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; background: #E9ECFC; color: #2233B5; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"></path></svg>Crédits</a>
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+<div style="margin-top: auto; padding: 0 12px; display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #12162B; color: #FFFFFF; display: grid; place-items: center; font-weight: 600; font-size: 14px">YA</span>
+<div style="line-height: 1.4"><div style="font-weight: 600">Youssef Amrani</div><a href="#" style="font-size: 14px">Se déconnecter</a></div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<header>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Demandes de crédit</h1>
+<p style="margin: 4px 0 0; color: #5A6079">Web et Telegram, toutes agences. {{ pendingText }}.</p>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+<div role="group" aria-label="Statut" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ statusFilters }}" as="f" hint-placeholder-count="4">
+<button type="button" class="chip {{ f.cls }}" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 600">{{ f.label }}</button>
+</sc-for>
+</div>
+<div role="group" aria-label="Canal" style="display: flex; gap: 8px">
+<sc-for list="{{ channelFilters }}" as="f" hint-placeholder-count="3">
+<button type="button" class="chip {{ f.cls }}" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 600">{{ f.label }}</button>
+</sc-for>
+</div>
+<label style="flex: 1 1 200px; min-width: 0; position: relative; display: block">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Rechercher un client</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6079" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 12px; top: 12px"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+<input class="field" type="search" placeholder="Rechercher un client" value="{{ q }}" onChange="{{ setQ }}" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px 0 40px; border-radius: 8px; font-size: 16px; color: #12162B">
+</label>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Liste des demandes" style="flex: 2 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; overflow: hidden">
+<sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+<table class="t" style="width: 100%; text-align: left">
+<thead><tr>
+<th scope="col" style="width: 23%; padding: 12px 8px 12px 16px; font-size: 14px; font-weight: 500; color: #5A6079">Référence</th>
+<th scope="col" style="width: 29%; padding: 12px 8px; font-size: 14px; font-weight: 500; color: #5A6079">Client</th>
+<th scope="col" style="width: 26%; padding: 12px 8px; font-size: 14px; font-weight: 500; color: #5A6079; text-align: right">Montant</th>
+<th scope="col" style="width: 22%; padding: 12px 16px 12px 8px; font-size: 14px; font-weight: 500; color: #5A6079">Statut</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<tr class="{{ r.cls }}" onClick="{{ r.pick }}">
+<td style="padding: 12px 8px 12px 16px"><button type="button" class="rowbtn" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" aria-label="{{ r.aria }}">{{ r.ref }}</button></td>
+<td style="padding: 12px 8px"><div style="display: flex; flex-direction: column"><span>{{ r.client }}</span><span style="font-size: 14px; color: #5A6079">{{ r.channel }} · {{ r.dateShort }}</span></div></td>
+<td style="padding: 12px 8px; text-align: right"><div style="display: flex; flex-direction: column"><span style="font-weight: 600; white-space: nowrap">{{ r.amount }} MAD</span><span style="font-size: 14px; color: #5A6079; white-space: nowrap">sur {{ r.months }} mois</span></div></td>
+<td style="padding: 12px 16px 12px 8px"><span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; background: {{ r.sbg }}; color: {{ r.sfg }}">{{ r.status }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</sc-if>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#858CA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5"></path></svg>
+<p style="margin: 0; font-weight: 600">Aucune demande ne correspond à ces filtres</p>
+<button type="button" class="btn btn-s" onClick="{{ clearFilters }}" style="margin-top: 8px; min-height: 44px; padding: 8px 16px; border-radius: 8px; font-weight: 600">Effacer les filtres</button>
+</div>
+</sc-if>
+</section>
+
+<section aria-label="Décision" style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; padding: 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 32px 0; text-align: center; color: #5A6079">Choisissez une demande dans la liste pour l’étudier.</div>
+</sc-if>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">{{ d.ref }}</h2>
+<span style="padding: 2px 8px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; background: {{ d.sbg }}; color: {{ d.sfg }}">{{ d.status }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 500">{{ d.client }}</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap">{{ d.amount }} MAD</span>
+<span style="color: #474D66">sur {{ d.duration }}, environ {{ d.monthly }} MAD par mois</span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px">
+<dt style="color: #5A6079">Déposée le</dt><dd style="margin: 0; text-align: right">{{ d.dateLong }}</dd>
+<dt style="color: #5A6079">Canal</dt><dd style="margin: 0; text-align: right">{{ d.channel }}</dd>
+</dl>
+
+<sc-if value="{{ d.decided }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border-radius: 8px; background: #F5F6FA; display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 600">{{ d.decisionLine }}</span>
+<span style="color: #474D66">{{ d.reasonLine }}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSaved }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; padding: 12px 16px; border-radius: 8px; background: #E3F4EA; color: #0F6B3D; font-weight: 600; animation: pop .2s ease">Décision enregistrée. Le client la voit dans « Mes demandes ».</p>
+</sc-if>
+<sc-if value="{{ isConflict }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 16px; border-radius: 8px; background: #FBE9E8; display: flex; flex-direction: column; gap: 4px; animation: pop .2s ease">
+<span style="font-weight: 600; color: #A8261F">Un autre conseiller a déjà traité cette demande</span>
+<span style="color: #12162B">Sanaa Idrissi l’a acceptée à 12:03. Votre décision n’a pas été enregistrée ; la fiche affiche la décision retenue.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ d.pending }}" hint-placeholder-val="{{ true }}">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 8px; font-weight: 600">Votre décision</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" class="choice {{ accCls }}" onClick="{{ chooseAccept }}" aria-pressed="{{ isAccept }}" style="min-height: 48px; padding: 8px 16px; border-radius: 8px; font-weight: 600">Accepter</button>
+<button type="button" class="choice {{ refCls }}" onClick="{{ chooseRefuse }}" aria-pressed="{{ isRefuse }}" style="min-height: 48px; padding: 8px 16px; border-radius: 8px; font-weight: 600">Refuser</button>
+</div>
+</fieldset>
+<label style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 600">{{ reasonLabel }}</span>
+<textarea class="field" rows="3" value="{{ reason }}" onChange="{{ setReason }}" aria-invalid="{{ hasErr }}" aria-describedby="reason-err" placeholder="{{ reasonHint }}" style="box-sizing: border-box; padding: 12px; border-radius: 8px; font-size: 16px; color: #12162B; resize: vertical"></textarea>
+<span id="reason-err" role="alert" style="min-height: 21px; font-size: 14px; color: #C2312B">{{ err }}</span>
+</label>
+<button type="button" class="btn btn-p" onClick="{{ save }}" disabled="{{ cannotSave }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600">
+<sc-if value="{{ isSaving }}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#C9CFEA"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg></sc-if>
+{{ saveLabel }}
+</button>
+</sc-if>
+</sc-if>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { status: 'pending', channel: 'all', q: '', sel: 'CR-2026-0131', choice: null, reason: '', err: '', phase: 'idle', over: {} };
+  }
+  int(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); }
+  dec(n) { const p = n.toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1]; }
+  dur(n) { const y = Math.floor(n / 12), r = n % 12; const t = [y ? y + (y > 1 ? ' ans' : ' an') : '', r ? r + ' mois' : ''].filter(Boolean).join(' et '); return n + ' mois (' + t + ')'; }
+  monthly(P, n) { const r = 0.055 / 12; return Math.round(P * r / (1 - Math.pow(1 + r, -n)) * 100) / 100; }
+  base() {
+    return [
+      ['CR-2026-0147', 'Mohamed Alami', 150000, 60, 'Web', 23, 'pending'],
+      ['CR-2026-0145', 'Leila Berrada', 80000, 60, 'Telegram', 23, 'pending'],
+      ['CR-2026-0140', 'Omar Lahlou', 1200000, 300, 'Web', 22, 'pending'],
+      ['CR-2026-0136', 'Imane Chraibi', 45000, 36, 'Telegram', 21, 'pending'],
+      ['CR-2026-0131', 'Hassan Benali', 250000, 120, 'Web', 20, 'pending'],
+      ['CR-2026-0128', 'Salma Benjelloun', 60000, 48, 'Web', 18, 'ok', 19, ''],
+      ['CR-2026-0125', 'Youssef Kettani', 300000, 180, 'Telegram', 16, 'ko', 18, 'Taux d’endettement supérieur à 40 % des revenus.'],
+      ['CR-2026-0122', 'Khadija Fassi', 20000, 24, 'Web', 15, 'ok', 16, ''],
+      ['CR-2026-0119', 'Rachid Ouazzani', 500000, 240, 'Web', 12, 'ok', 15, 'Dossier complet, garanties suffisantes.'],
+      ['CR-2026-0116', 'Anas Tazi', 3500000, 300, 'Web', 10, 'ko', 12, 'Apport personnel insuffisant pour ce montant.'],
+      ['CR-2026-0112', 'Mohamed Alami', 30000, 12, 'Telegram', 8, 'ok', 9, ''],
+      ['CR-2026-0109', 'Hassan Benali', 90000, 60, 'Web', 4, 'ok', 8, '']
+    ].map(([ref, client, amount, months, channel, day, status, dday, reason]) => ({ ref, client, amount, months, channel, day, status, dday, reason, by: null }));
+  }
+  renderVals() {
+    const s = this.state;
+    const all = this.base().map((x) => Object.assign(x, s.over[x.ref] || {}));
+    const label = { pending: 'En attente', ok: 'Acceptée', ko: 'Refusée' };
+    const colors = { pending: ['#EDEFF5', '#474D66'], ok: ['#E3F4EA', '#0F6B3D'], ko: ['#FBE9E8', '#A8261F'] };
+    const count = (st) => all.filter((x) => st === 'all' || x.status === st).length;
+    const rows = all.filter((x) => (s.status === 'all' || x.status === s.status) && (s.channel === 'all' || x.channel === s.channel) && x.client.toLowerCase().includes(s.q.trim().toLowerCase()))
+      .sort((a, b) => s.status === 'pending' ? a.day - b.day : b.day - a.day);
+    const sel = all.find((x) => x.ref === s.sel);
+    let d = {};
+    if (sel) {
+      d = { ref: sel.ref, client: sel.client, amount: this.int(sel.amount), duration: this.dur(sel.months), monthly: this.dec(this.monthly(sel.amount, sel.months)),
+        dateLong: sel.day + ' décembre 2026', channel: sel.channel, status: label[sel.status], sbg: colors[sel.status][0], sfg: colors[sel.status][1],
+        pending: sel.status === 'pending', decided: sel.status !== 'pending',
+        decisionLine: (sel.status === 'ok' ? 'Acceptée' : 'Refusée') + ' le ' + sel.dday + ' décembre 2026' + (sel.by ? ' par ' + sel.by : ''),
+        reasonLine: sel.reason ? 'Motif : ' + sel.reason : 'Aucun motif indiqué.' };
+    }
+    const pick = (ref) => () => this.setState({ sel: ref, choice: null, reason: '', err: '', phase: 'idle' });
+    const refuse = s.choice === 'ko';
+    return {
+      pendingText: count('pending') + (count('pending') > 1 ? ' demandes en attente' : ' demande en attente'),
+      statusFilters: [['pending', 'En attente'], ['ok', 'Acceptées'], ['ko', 'Refusées'], ['all', 'Toutes']].map(([id, l]) => ({ label: l + ' (' + count(id) + ')', on: s.status === id, cls: s.status === id ? 'chip-on' : '', pick: () => this.setState({ status: id }) })),
+      channelFilters: [['all', 'Tous canaux'], ['Web', 'Web'], ['Telegram', 'Telegram']].map(([id, l]) => ({ label: l, on: s.channel === id, cls: s.channel === id ? 'chip-on' : '', pick: () => this.setState({ channel: id }) })),
+      q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+      clearFilters: () => this.setState({ status: 'all', channel: 'all', q: '' }),
+      hasRows: rows.length > 0, noRows: rows.length === 0,
+      rows: rows.map((x) => ({ ref: x.ref, client: x.client, channel: x.channel, dateShort: x.day + ' déc.', amount: this.int(x.amount), months: x.months,
+        status: label[x.status], sbg: colors[x.status][0], sfg: colors[x.status][1], on: x.ref === s.sel, cls: x.ref === s.sel ? 'on' : '',
+        aria: x.ref + ', ' + x.client + ', ' + this.int(x.amount) + ' MAD sur ' + x.months + ' mois, ' + label[x.status], pick: pick(x.ref) })),
+      hasSel: !!sel, noSel: !sel, d,
+      isAccept: s.choice === 'ok', isRefuse: refuse, accCls: s.choice === 'ok' ? 'choice-on' : '', refCls: refuse ? 'choice-on' : '',
+      chooseAccept: () => this.setState({ choice: 'ok', err: '' }), chooseRefuse: () => this.setState({ choice: 'ko', err: '' }),
+      reasonLabel: refuse ? 'Motif du refus (obligatoire)' : 'Motif (facultatif)',
+      reasonHint: refuse ? 'Le client lira ce motif.' : 'Par exemple : dossier complet.',
+      reason: s.reason, setReason: (e) => this.setState({ reason: e.target.value, err: '' }),
+      hasErr: !!s.err, err: s.err,
+      isSaving: s.phase === 'saving', isSaved: s.phase === 'saved', isConflict: s.phase === 'conflict',
+      cannotSave: !s.choice || s.phase === 'saving',
+      saveLabel: s.phase === 'saving' ? 'Enregistrement…' : !s.choice ? 'Choisissez une décision' : refuse ? 'Refuser la demande' : 'Accepter la demande',
+      save: () => {
+        if (!sel || !s.choice) return;
+        if (refuse && !s.reason.trim()) return this.setState({ err: 'Indiquez le motif du refus : le client le verra.' });
+        this.setState({ phase: 'saving' });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => {
+          const over = Object.assign({}, this.state.over);
+          if (sel.ref === 'CR-2026-0145') {
+            over[sel.ref] = { status: 'ok', dday: 23, reason: '', by: 'Sanaa Idrissi' };
+            this.setState({ over, phase: 'conflict', choice: null, reason: '' });
+          } else {
+            over[sel.ref] = { status: this.state.choice, dday: 23, reason: this.state.reason.trim(), by: 'vous' };
+            this.setState({ over, phase: 'saved', choice: null, reason: '' });
+          }
+        }, 800);
+      }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>

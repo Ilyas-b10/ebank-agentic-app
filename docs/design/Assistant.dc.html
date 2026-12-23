@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.btn,.chip,.nav a{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-p:disabled{background:#E1E4EE;color:#5A6079;cursor:not-allowed;transform:none}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:hover{background:#F0F2FA;border-color:#A9B3F7}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.btn-s:disabled{background:#F5F6FA;color:#5A6079;border-color:#E1E4EE;cursor:not-allowed;transform:none}
+.btn-q{background:transparent;color:#474D66;border:0}
+.btn-q:hover{background:#EDEFF5;color:#12162B}
+.chip{background:#FFFFFF;color:#474D66;border:1px solid #E1E4EE}
+.chip:hover{background:#F0F2FA;color:#12162B}
+.field{border:1px solid #858CA8;background:#FFFFFF;transition:border-color .15s ease,box-shadow .15s ease}
+.field:hover{border-color:#474D66}
+.field:focus{outline:none;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.nav a:hover{background:#F0F2FA}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#858CA8;animation:blink 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.25}}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 720px; display: flex; flex-wrap: wrap; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<aside style="flex: 1 0 224px; box-sizing: border-box; padding: 32px 16px; background: #FFFFFF; border-right: 1px solid #E1E4EE; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px">
+<svg width="32" height="32" viewBox="0 0 80 80" aria-hidden="true"><path fill="#2B3FD6" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path><circle cx="40" cy="40" r="11" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">EBank</span>
+</div>
+<nav class="nav" aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Accueil</a>
+<a href="Main.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="Virement.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg>Virement</a>
+<a href="Simulateur.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>Crédit</a>
+<a href="Assistant.dc.html" aria-current="page" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; background: #E9ECFC; color: #2233B5; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+<div style="margin-top: auto; padding: 0 12px; display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #12162B; color: #FFFFFF; display: grid; place-items: center; font-weight: 600; font-size: 14px">SB</span>
+<div style="line-height: 1.4"><div style="font-weight: 600">Salma Benjelloun</div><a href="#" style="font-size: 14px">Se déconnecter</a></div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; height: 100%; box-sizing: border-box; padding: 32px 32px 24px; display: flex; flex-direction: column; gap: 16px">
+<header style="width: 100%; max-width: 800px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Mon assistant</h1>
+<p style="margin: 4px 0 0; color: #5A6079">Vos comptes, vos opérations et vos demandes de crédit, rien d’autre.</p>
+</div>
+<button type="button" class="btn btn-q" onClick="{{ reset }}" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Nouvelle conversation</button>
+</header>
+
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column-reverse">
+<div role="log" aria-live="polite" aria-label="Conversation" style="width: 100%; max-width: 800px; margin: 0 auto; box-sizing: border-box; padding: 16px 0; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 48px 0; text-align: center; color: #474D66">Posez une question sur vos comptes ou vos demandes de crédit.</div>
+</sc-if>
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="4">
+<sc-if value="{{ m.isUser }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: flex-end; animation: pop .15s ease">
+<p style="margin: 0; max-width: 70%; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: #12162B; color: #FFFFFF">{{ m.text }}</p>
+</div>
+</sc-if>
+<sc-if value="{{ m.isAi }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 12px; align-items: flex-start; animation: pop .15s ease">
+<span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: #E9ECFC; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 80 80"><path fill="#2B3FD6" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; padding-top: 4px; display: flex; flex-direction: column; gap: 8px">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">L’assistant :</span>
+<sc-if value="{{ m.typing }}" hint-placeholder-val="{{ false }}"><span role="status" aria-label="L’assistant écrit" style="display: inline-flex; gap: 4px; padding: 8px 0"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span></sc-if>
+<p style="margin: 0">{{ m.text }}</p>
+<sc-if value="{{ m.hasList }}" hint-placeholder-val="{{ false }}">
+<ul style="margin: 0; padding: 0; list-style: none; border-top: 1px solid #E1E4EE">
+<sc-for list="{{ m.list }}" as="li" hint-placeholder-count="2">
+<li style="min-height: 44px; padding: 8px 0; border-bottom: 1px solid #E1E4EE; display: flex; justify-content: space-between; align-items: center; gap: 16px"><span>{{ li.label }}</span><span style="font-weight: 600; white-space: nowrap">{{ li.value }}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ m.isCard }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="card-title" style="margin-left: 44px; background: #FFFFFF; border: 1px solid #C9CFEA; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px #E1E4EE; animation: pop .2s ease">
+<div style="padding: 12px 24px; background: {{ c.headBg }}; border-bottom: 1px solid #E1E4EE; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="card-title" style="margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: {{ c.headFg }}">
+<sc-if value="{{ c.isDone }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{ c.notDone }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5"></path></svg></sc-if>
+{{ c.title }}</h2>
+<span style="font-size: 14px; color: #474D66">{{ c.badge }}</span>
+</div>
+<div style="padding: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; opacity: {{ c.opacity }}">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap">{{ c.amount }} MAD</span>
+<span style="color: #474D66">sur {{ c.duration }}</span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto auto; gap: 4px 16px">
+<dt style="color: #5A6079">Mensualité indicative</dt><dd style="margin: 0; text-align: right; font-weight: 600; white-space: nowrap">{{ c.monthly }} MAD</dd>
+<dt style="color: #5A6079">Coût du crédit</dt><dd style="margin: 0; text-align: right; font-weight: 600; white-space: nowrap">{{ c.interest }} MAD</dd>
+</dl>
+</div>
+<div style="padding: 16px 24px; border-top: 1px solid #E1E4EE; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<span style="display: inline-flex; align-items: center; gap: 8px; color: {{ c.noteFg }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>{{ c.note }}</span>
+<sc-if value="{{ c.actionable }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 12px">
+<button type="button" class="btn btn-s" onClick="{{ cancel }}" disabled="{{ c.saving }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Annuler</button>
+<button type="button" class="btn btn-p" onClick="{{ confirm }}" disabled="{{ c.saving }}" style="min-width: 160px; min-height: 48px; padding: 12px 24px; border-radius: 8px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600">
+<sc-if value="{{ c.saving }}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#C9CFEA"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg></sc-if>
+{{ c.confirmLabel }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ c.isDone }}" hint-placeholder-val="{{ false }}"><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; font-weight: 600">Voir dans Mes demandes</a></sc-if>
+</div>
+</section>
+</sc-if>
+</sc-for>
+</div>
+</div>
+
+<div style="width: 100%; max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px">
+<div role="group" aria-label="Suggestions" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ suggestions }}" as="sg" hint-placeholder-count="3">
+<button type="button" class="chip" onClick="{{ sg.pick }}" disabled="{{ busy }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 500">{{ sg.text }}</button>
+</sc-for>
+</div>
+<form onSubmit="{{ submit }}" style="display: flex; gap: 12px; align-items: flex-end">
+<label style="flex: 1 1 auto; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Votre message</span>
+<textarea class="field" rows="1" placeholder="Posez votre question…" value="{{ draft }}" onChange="{{ setDraft }}" style="width: 100%; min-height: 48px; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; font-size: 16px; color: #12162B; resize: none; display: block"></textarea></label>
+<button type="submit" class="btn btn-p" aria-label="Envoyer" disabled="{{ cannotSend }}" style="flex: none; width: 48px; height: 48px; border-radius: 8px; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</form>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brouillon":{"editor":"enum","options":["Valide","Expiré"],"default":"Valide"},"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = this.initial(); }
+  initial() {
+    return { draft: '', busy: false, card: 'pending', msgs: [
+      { role: 'user', text: 'Quels sont mes comptes ?' },
+      { role: 'ai', text: 'Vous avez 2 comptes, pour un total de 107 260,50 MAD :', list: [['Compte courant ····4821', '24 860,50 MAD'], ['Compte épargne ····7306', '82 400,00 MAD']] },
+      { role: 'user', text: 'Je voudrais un crédit de 80 000 MAD sur 5 ans' },
+      { role: 'ai', text: 'Voici le récapitulatif de votre demande. Rien n’est enregistré tant que vous ne l’avez pas confirmée.' },
+      { role: 'card' }
+    ] };
+  }
+  dec(n) { const p = n.toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1]; }
+  reply(q) {
+    const t = q.toLowerCase();
+    if (t.includes('dépôt') || t.includes('depot')) return { text: 'Vos derniers dépôts sur le compte courant :', list: [['21 décembre, dépôt en agence', '+3 200,00 MAD'], ['18 décembre, salaire de décembre', '+14 500,00 MAD']] };
+    if (t.includes('retrait')) return { text: 'Vos retraits de décembre sur le compte courant :', list: [['23 décembre, au guichet', '−500,00 MAD'], ['19 décembre, au guichet', '−1 200,00 MAD'], ['15 décembre, au guichet', '−850,00 MAD']] };
+    if (t.includes('demande')) {
+      const list = [['CR-2026-0128, 60 000 MAD sur 48 mois', 'Acceptée']];
+      if (this.state.card === 'done') list.unshift(['CR-2026-0149, 80 000 MAD sur 60 mois', 'En attente']);
+      return { text: 'Vos demandes de crédit :', list };
+    }
+    return { text: 'Je réponds uniquement sur vos comptes, vos opérations et vos demandes de crédit EBank.' };
+  }
+  push(msgs) { this.setState({ msgs: this.state.msgs.concat(msgs) }); }
+  ask(q) {
+    const text = q.trim();
+    if (!text || this.state.busy) return;
+    this.setState({ draft: '', busy: true, msgs: this.state.msgs.concat([{ role: 'user', text }, { role: 'ai', typing: true, text: '' }]) });
+    clearTimeout(this.t);
+    this.t = setTimeout(() => {
+      const r = this.reply(text);
+      this.setState({ busy: false, msgs: this.state.msgs.slice(0, -1).concat([Object.assign({ role: 'ai' }, r)]) });
+    }, 900);
+  }
+  renderVals() {
+    const s = this.state, expired = (this.props.brouillon ?? 'Valide') === 'Expiré' && s.card === 'pending';
+    const r = 0.055 / 12, P = 80000, n = 60;
+    const m = Math.round(P * r / (1 - Math.pow(1 + r, -n)) * 100) / 100;
+    const interest = Math.round((m * n - P) * 100) / 100;
+    const st = expired ? 'expired' : s.card;
+    const c = {
+      amount: '80\u00a0000,00', duration: '60 mois (5 ans)', monthly: this.dec(m), interest: this.dec(interest),
+      title: { pending: 'Demande de crédit à confirmer', saving: 'Demande de crédit à confirmer', done: 'Demande enregistrée', cancelled: 'Brouillon annulé', expired: 'Brouillon expiré' }[st],
+      badge: { pending: 'Brouillon, non enregistré', saving: 'Enregistrement…', done: 'Référence CR-2026-0149', cancelled: 'Rien n’a été enregistré', expired: 'Rien n’a été enregistré' }[st],
+      headBg: st === 'done' ? '#E3F4EA' : '#F5F6FA', headFg: st === 'done' ? '#0F6B3D' : '#12162B',
+      note: { pending: 'Expire dans 15 min', saving: 'Expire dans 15 min', done: 'En attente d’étude par un conseiller', cancelled: 'Vous pouvez en préparer une autre à tout moment', expired: 'Ce brouillon a expiré : redemandez le crédit pour en préparer un nouveau' }[st],
+      noteFg: st === 'expired' ? '#A8261F' : '#474D66',
+      opacity: st === 'cancelled' || st === 'expired' ? '0.55' : '1',
+      actionable: st === 'pending' || st === 'saving', saving: st === 'saving', isDone: st === 'done', notDone: st !== 'done',
+      confirmLabel: st === 'saving' ? 'Envoi…' : 'Confirmer'
+    };
+    return {
+      empty: s.msgs.length === 0, busy: s.busy, draft: s.draft, cannotSend: s.busy || !s.draft.trim(), c,
+      msgs: s.msgs.map((x) => ({ isUser: x.role === 'user', isAi: x.role === 'ai', isCard: x.role === 'card', text: x.text || '', typing: !!x.typing,
+        hasList: !!(x.list && x.list.length), list: (x.list || []).map(([label, value]) => ({ label, value })) })),
+      suggestions: ['Mes derniers dépôts', 'Où en sont mes demandes ?', 'Mes retraits du mois'].map((text) => ({ text, pick: () => this.ask(text) })),
+      setDraft: (e) => this.setState({ draft: e.target.value }),
+      submit: (e) => { e.preventDefault(); this.ask(this.state.draft); },
+      reset: () => { clearTimeout(this.t); this.setState({ draft: '', busy: false, card: 'pending', msgs: [] }); },
+      confirm: () => {
+        this.setState({ card: 'saving' });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => { this.setState({ card: 'done' }); this.push([{ role: 'ai', text: 'C’est fait : votre demande CR-2026-0149 est enregistrée. Un conseiller va l’étudier ; vous suivrez sa décision dans « Mes demandes ».' }]); }, 800);
+      },
+      cancel: () => { this.setState({ card: 'cancelled' }); this.push([{ role: 'ai', text: 'C’est noté : la demande est abandonnée, rien n’a été enregistré.' }]); }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Virement entre mes comptes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.btn,.choice,.nav a{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-p:disabled{background:#E1E4EE;color:#5A6079;cursor:not-allowed;transform:none}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:hover{background:#F0F2FA;border-color:#A9B3F7}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.btn-s:disabled{background:#F5F6FA;color:#5A6079;border-color:#E1E4EE;cursor:not-allowed;transform:none}
+.choice{background:#FFFFFF;border:1px solid #E1E4EE;color:#12162B}
+.choice:hover{border-color:#A9B3F7}
+.choice-on,.choice-on:hover{background:#F3F5FE;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.field{border:1px solid #858CA8;background:#FFFFFF;transition:border-color .15s ease,box-shadow .15s ease}
+.field:hover{border-color:#474D66}
+.field:focus{outline:none;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.field[aria-invalid=true]{border-color:#C2312B;box-shadow:0 0 0 1px #C2312B}
+.nav a:hover{background:#F0F2FA}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(16px)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 940px; display: flex; flex-wrap: wrap; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<aside style="flex: 1 0 224px; box-sizing: border-box; padding: 32px 16px; background: #FFFFFF; border-right: 1px solid #E1E4EE; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 12px">
+<svg width="32" height="32" viewBox="0 0 80 80" aria-hidden="true"><path fill="#2B3FD6" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path><circle cx="40" cy="40" r="11" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">EBank</span>
+</div>
+<nav class="nav" aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="#" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Accueil</a>
+<a href="Main.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="Virement.dc.html" aria-current="page" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; background: #E9ECFC; color: #2233B5; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg>Virement</a>
+<a href="Simulateur.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>Crédit</a>
+<a href="Assistant.dc.html" style="flex: 1 1 150px; box-sizing: border-box; min-height: 44px; padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; color: #474D66; font-weight: 500; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+<div style="margin-top: auto; padding: 0 12px; display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #12162B; color: #FFFFFF; display: grid; place-items: center; font-weight: 600; font-size: 14px">SB</span>
+<div style="line-height: 1.4"><div style="font-weight: 600">Salma Benjelloun</div><a href="#" style="font-size: 14px">Se déconnecter</a></div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 32px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Virement entre mes comptes</h1>
+<ol aria-label="Étapes" style="margin: 4px 0 0; padding: 0; list-style: none; display: flex; gap: 16px; color: #5A6079">
+<sc-for list="{{ steps }}" as="st" hint-placeholder-count="3"><li aria-current="{{ st.current }}" style="font-weight: {{ st.weight }}; color: {{ st.color }}">{{ st.label }}</li></sc-for>
+</ol>
+</div>
+<div style="display: flex; gap: 12px">
+<sc-if value="{{ isRecap }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="btn btn-s" onClick="{{ edit }}" disabled="{{ sending }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Modifier</button>
+</sc-if>
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<a href="Main.dc.html" class="btn btn-p" style="min-height: 48px; box-sizing: border-box; padding: 12px 24px; border-radius: 8px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Voir mes comptes</a>
+</sc-if>
+<sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="btn btn-p" onClick="{{ primary }}" disabled="{{ primaryDisabled }}" style="min-width: 220px; min-height: 48px; padding: 12px 24px; border-radius: 8px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600">
+<sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#C9CFEA"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg></sc-if>
+{{ primaryLabel }}
+</button>
+</sc-if>
+</div>
+</header>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<section role="status" aria-labelledby="h-done" style="position: relative; overflow: hidden; border-radius: 16px; background: #2B3FD6; color: #FFFFFF; animation: pop .25s ease">
+<svg width="480" height="240" viewBox="0 0 480 240" aria-hidden="true" style="position: absolute; right: 0; top: 0">
+<defs><pattern id="zv" width="80" height="80" patternUnits="userSpaceOnUse"><path fill="none" stroke="#8D9AF2" stroke-width="1.25" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path></pattern>
+<path id="stv" d="M80 40 68.28 51.72V68.28H51.72L40 80 28.28 68.28H11.72V51.72L0 40 11.72 28.28V11.72H28.28L40 0 51.72 11.72H68.28V28.28Z"></path></defs>
+<g fill="#1F2FAE"><use href="#stv" x="400" y="0"></use><use href="#stv" x="320" y="80"></use><use href="#stv" x="400" y="160"></use><use href="#stv" x="240" y="0"></use><use href="#stv" x="240" y="160"></use></g>
+<g fill="#5566E6"><use href="#stv" x="320" y="0"></use><use href="#stv" x="400" y="80"></use><use href="#stv" x="320" y="160"></use></g>
+<use href="#stv" x="240" y="80" fill="#F2A922"></use>
+<rect x="160" width="320" height="240" fill="url(#zv)"></rect>
+</svg>
+<div style="position: relative; box-sizing: border-box; min-height: 240px; padding: 32px; display: flex; flex-direction: column; justify-content: center; gap: 8px; max-width: 560px">
+<h2 id="h-done" style="margin: 0; font-weight: 500; color: #E4E8FF">Virement effectué</h2>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap">{{ amountText }} <span style="font-size: 30px">MAD</span></div>
+<p style="margin: 0; color: #E4E8FF">Du {{ src.lower }} ····{{ src.num }} vers le {{ dst.lower }} ····{{ dst.num }}, à 12:04.</p>
+</div>
+</section>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Saisie" style="flex: 3 1 480px; min-width: 0; box-sizing: border-box; padding: 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; gap: 32px">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 8px; font-weight: 600">Depuis</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ sources }}" as="a" hint-placeholder-count="2">
+<button type="button" class="choice {{ a.cls }}" onClick="{{ a.pick }}" aria-pressed="{{ a.on }}" style="min-height: 72px; padding: 12px 16px; border-radius: 8px; text-align: left; display: flex; flex-direction: column"><span style="font-weight: 600">{{ a.type }} ····{{ a.num }}</span><span style="font-size: 14px; color: #5A6079">{{ a.balance }} MAD disponibles</span></button>
+</sc-for>
+</div>
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; color: #474D66"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m0 0-5-5m5 5 5-5"></path></svg>Vers votre <strong style="color: #12162B; font-weight: 600">{{ dst.lower }} ····{{ dst.num }}</strong></p>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="v-amt" style="font-weight: 600">Montant</label>
+<div style="display: flex; align-items: center; gap: 12px">
+<input id="v-amt" class="field" type="text" inputmode="decimal" placeholder="0,00" value="{{ amountRaw }}" onChange="{{ setAmount }}" aria-invalid="{{ amountInvalid }}" aria-describedby="v-amt-help" style="flex: 1 1 auto; min-width: 0; height: 88px; box-sizing: border-box; padding: 0 16px; border-radius: 8px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; letter-spacing: -0.03em; color: #12162B">
+<span style="font-size: 20px; color: #5A6079">MAD</span>
+</div>
+<p id="v-amt-help" style="margin: 0; min-height: 24px; color: {{ helpColor }}">{{ helpText }}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><label for="v-motif" style="font-weight: 600">Motif <span style="font-weight: 400; color: #5A6079">(facultatif)</span></label><span style="font-size: 14px; color: #5A6079">{{ motifCount }}/80</span></div>
+<input id="v-motif" class="field" type="text" maxlength="80" placeholder="Par exemple : épargne de décembre" value="{{ motif }}" onChange="{{ setMotif }}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; font-size: 16px; color: #12162B">
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isRecap }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="h-recap" style="flex: 3 1 480px; min-width: 0; box-sizing: border-box; padding: 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; gap: 24px; animation: pop .2s ease">
+<h2 id="h-recap" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Vérifiez votre virement</h2>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap">{{ amountText }} <span style="font-size: 30px">MAD</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 24px">
+<dt style="color: #5A6079">Depuis</dt><dd style="margin: 0">{{ src.type }} ····{{ src.num }}</dd>
+<dt style="color: #5A6079">Vers</dt><dd style="margin: 0">{{ dst.type }} ····{{ dst.num }}</dd>
+<dt style="color: #5A6079">Libellé du débit</dt><dd style="margin: 0">{{ debitLabel }}</dd>
+<dt style="color: #5A6079">Exécution</dt><dd style="margin: 0">Immédiate, entre vos propres comptes</dd>
+</dl>
+</section>
+</sc-if>
+
+<section aria-labelledby="h-after" style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; padding: 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-after" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">{{ afterTitle }}</h2>
+<sc-for list="{{ after }}" as="b" hint-placeholder-count="2">
+<div style="padding: 16px 0; border-top: 1px solid #EDEFF5; display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 600">{{ b.type }} ····{{ b.num }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; white-space: nowrap">{{ b.next }}</span><span style="color: #5A6079">MAD</span></span>
+<span style="font-size: 14px; color: #5A6079">{{ b.note }}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { src: 0, amount: '2000', motif: 'Épargne de décembre', step: 'form' }; }
+  fmt(n) { const p = Math.abs(n).toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1]; }
+  accounts() { return [{ type: 'Compte courant', lower: 'compte courant', label: 'compte courant', num: '4821', bal: 24860.5 }, { type: 'Compte épargne', lower: 'compte épargne', label: 'compte épargne', num: '7306', bal: 82400 }]; }
+  parse(raw) {
+    const t = String(raw).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+    if (t === '') return { empty: true };
+    if (!/^\d+(\.\d*)?$/.test(t)) return { error: 'Saisissez un montant en chiffres, par exemple 2 000,50.' };
+    if ((t.split('.')[1] || '').length > 2) return { error: 'Deux décimales au maximum.' };
+    const v = Number(t);
+    if (v <= 0) return { error: 'Le montant doit être supérieur à 0.' };
+    return { value: v };
+  }
+  renderVals() {
+    const s = this.state, acc = this.accounts(), src = acc[s.src], dst = acc[1 - s.src];
+    const p = this.parse(s.amount);
+    let error = p.error || '';
+    if (!error && p.value > src.bal) error = 'Solde insuffisant : ' + this.fmt(src.bal) + ' MAD disponibles sur le ' + src.lower + '.';
+    const ok = !p.empty && !error;
+    const v = ok ? p.value : 0;
+    const label = (i) => s.step === 'done' ? (i === s.src ? 'Débité de ' : 'Crédité de ') + this.fmt(v) + ' MAD' : ok ? 'Aujourd’hui ' + this.fmt(acc[i].bal) + ' MAD, ' + (i === s.src ? '−' : '+') + this.fmt(v) : 'Solde actuel';
+    const order = ['form', 'recap', 'done'], idx = order.indexOf(s.step === 'sending' ? 'recap' : s.step);
+    return {
+      steps: ['1. Saisie', '2. Vérification', '3. Confirmation'].map((l, i) => ({ label: l, current: i === idx ? 'step' : 'false', weight: i === idx ? '600' : '400', color: i === idx ? '#12162B' : '#5A6079' })),
+      isForm: s.step === 'form', isRecap: s.step === 'recap' || s.step === 'sending', isDone: s.step === 'done', notDone: s.step !== 'done', sending: s.step === 'sending',
+      src, dst, amountRaw: s.amount, amountText: this.fmt(v), amountInvalid: !!error,
+      helpText: error || 'Disponible : ' + this.fmt(src.bal) + ' MAD sur le ' + src.lower + '.', helpColor: error ? '#C2312B' : '#5A6079',
+      motif: s.motif, motifCount: s.motif.length,
+      debitLabel: 'Virement vers ' + dst.label + ' ····' + dst.num + (s.motif.trim() ? ' - ' + s.motif.trim() : ''),
+      sources: acc.map((a, i) => ({ type: a.type, num: a.num, balance: this.fmt(a.bal), on: i === s.src, cls: i === s.src ? 'choice-on' : '', pick: () => this.setState({ src: i }) })),
+      afterTitle: s.step === 'done' ? 'Nouveaux soldes' : 'Après le virement',
+      after: [s.src, 1 - s.src].map((i) => ({ type: acc[i].type, num: acc[i].num, next: this.fmt(acc[i].bal + (i === s.src ? -v : v)), note: label(i) })),
+      primaryLabel: s.step === 'form' ? 'Vérifier le virement' : s.step === 'sending' ? 'Virement en cours…' : 'Confirmer le virement',
+      primaryDisabled: !ok || s.step === 'sending',
+      setAmount: (e) => this.setState({ amount: e.target.value }), setMotif: (e) => this.setState({ motif: e.target.value.slice(0, 80) }),
+      edit: () => this.setState({ step: 'form' }),
+      primary: () => {
+        if (!ok) return;
+        if (s.step === 'form') return this.setState({ step: 'recap' });
+        this.setState({ step: 'sending' });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => this.setState({ step: 'done' }), 800);
+      }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Composants et états</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+button,input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="min-height: 1400px; box-sizing: border-box; padding: 48px; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1184px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+<header>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Composants et états</h1>
+<p style="margin: 4px 0 0; color: #5A6079">Un composant a la même apparence sur tous les écrans, sur desktop comme sur mobile.</p>
+</header>
+
+<section aria-labelledby="h-btn" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-btn" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Boutons</h2>
+<div style="padding: 24px 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: grid; grid-template-columns: 136px repeat(6, minmax(0, 1fr)); gap: 16px 16px; align-items: center">
+<span></span>
+<span style="font-size: 14px; color: #5A6079">Repos</span><span style="font-size: 14px; color: #5A6079">Survol</span><span style="font-size: 14px; color: #5A6079">Appui</span><span style="font-size: 14px; color: #5A6079">Focus clavier</span><span style="font-size: 14px; color: #5A6079">Désactivé</span><span style="font-size: 14px; color: #5A6079">Chargement</span>
+
+<span style="font-weight: 600">Principal</span>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #2B3FD6; color: #FFFFFF; font-weight: 600">Valider</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #2233B5; color: #FFFFFF; font-weight: 600">Valider</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #1B2A95; color: #FFFFFF; font-weight: 600; transform: scale(0.98)">Valider</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #2B3FD6; color: #FFFFFF; font-weight: 600; outline: 3px solid #2B3FD6; outline-offset: 2px">Valider</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #E1E4EE; color: #5A6079; font-weight: 600">Valider</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 8px; background: #2B3FD6; color: #FFFFFF; font-weight: 600; display: inline-flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#7D8BEA"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#FFFFFF" stroke-linecap="round"></path></svg>Envoi…</button>
+
+<span style="font-weight: 600">Secondaire</span>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 1px solid #C9CFEA; border-radius: 8px; background: #FFFFFF; color: #2233B5; font-weight: 600">Annuler</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 1px solid #A9B3F7; border-radius: 8px; background: #F0F2FA; color: #2233B5; font-weight: 600">Annuler</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 1px solid #A9B3F7; border-radius: 8px; background: #E9ECFC; color: #2233B5; font-weight: 600; transform: scale(0.98)">Annuler</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 1px solid #C9CFEA; border-radius: 8px; background: #FFFFFF; color: #2233B5; font-weight: 600; outline: 3px solid #2B3FD6; outline-offset: 2px">Annuler</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 1px solid #E1E4EE; border-radius: 8px; background: #F5F6FA; color: #5A6079; font-weight: 600">Annuler</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 16px; border: 1px solid #C9CFEA; border-radius: 8px; background: #FFFFFF; color: #2233B5; font-weight: 600; display: inline-flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#E1E4EE"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg>Envoi…</button>
+
+<span style="font-weight: 600">Discret</span>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: transparent; color: #474D66; font-weight: 600">Fermer</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #EDEFF5; color: #12162B; font-weight: 600">Fermer</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: #E1E4EE; color: #12162B; font-weight: 600; transform: scale(0.98)">Fermer</button>
+<button type="button" style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: transparent; color: #474D66; font-weight: 600; outline: 3px solid #2B3FD6; outline-offset: 2px">Fermer</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: transparent; color: #858CA8; font-weight: 600">Fermer</button>
+<button type="button" disabled style="justify-self: start; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 8px; background: transparent; color: #474D66; font-weight: 600; display: inline-flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#E1E4EE"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#474D66" stroke-linecap="round"></path></svg>Envoi…</button>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<section aria-labelledby="h-field" style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-field" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Champ de saisie</h2>
+<div style="padding: 24px 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Repos</span><input type="text" value="150 000" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #858CA8; border-radius: 8px; background: #FFFFFF; font-weight: 600; font-size: 20px; text-align: right"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Focus</span><input type="text" value="150 000" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #2B3FD6; box-shadow: 0 0 0 1px #2B3FD6; border-radius: 8px; background: #FFFFFF; font-weight: 600; font-size: 20px; text-align: right; outline: none"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Erreur</span><input type="text" value="6 000 000" aria-invalid="true" aria-describedby="e-msg" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C2312B; box-shadow: 0 0 0 1px #C2312B; border-radius: 8px; background: #FFFFFF; font-weight: 600; font-size: 20px; text-align: right"><span id="e-msg" style="font-size: 14px; color: #C2312B">5 000 000 MAD au maximum.</span></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Désactivé</span><input type="text" value="150 000" disabled style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #E1E4EE; border-radius: 8px; background: #F5F6FA; color: #5A6079; font-weight: 600; font-size: 20px; text-align: right"></label>
+</div>
+</section>
+<section aria-labelledby="h-chip" style="flex: 2 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-chip" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Puces de filtre et de durée</h2>
+<div style="padding: 24px 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Repos</span><button type="button" style="min-height: 44px; padding: 8px 12px; border: 1px solid #E1E4EE; border-radius: 999px; background: #FFFFFF; color: #474D66; font-weight: 600">5 ans</button></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Survol</span><button type="button" style="min-height: 44px; padding: 8px 12px; border: 1px solid #E1E4EE; border-radius: 999px; background: #F0F2FA; color: #12162B; font-weight: 600">5 ans</button></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Choisie</span><button type="button" aria-pressed="true" style="min-height: 44px; padding: 8px 12px; border: 1px solid #2B3FD6; border-radius: 999px; background: #2B3FD6; color: #FFFFFF; font-weight: 600">5 ans</button></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6079">Focus</span><button type="button" style="min-height: 44px; padding: 8px 12px; border: 1px solid #E1E4EE; border-radius: 999px; background: #FFFFFF; color: #474D66; font-weight: 600; outline: 3px solid #2B3FD6; outline-offset: 2px">5 ans</button></span>
+</div>
+</section>
+</div>
+
+<section aria-labelledby="h-screens" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-screens" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">États d’écran</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #5A6079">Liste vide</span>
+<div style="flex: 1 1 auto; min-height: 280px; box-sizing: border-box; padding: 32px 24px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#858CA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M9 15h6"></path></svg>
+<p style="margin: 0; font-weight: 600">Aucune opération sur ce compte</p>
+<p style="margin: 0; color: #5A6079">Vos dépôts, retraits et virements apparaîtront ici.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #5A6079">Erreur de chargement</span>
+<div role="alert" style="flex: 1 1 auto; min-height: 280px; box-sizing: border-box; padding: 32px 24px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #FBE9E8; color: #C2312B; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 7v6M12 17h.01"></path></svg></span>
+<p style="margin: 0; font-weight: 600">Impossible de charger vos opérations</p>
+<p style="margin: 0; color: #5A6079">Vérifiez votre connexion, puis réessayez.</p>
+<button type="button" style="margin-top: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #C9CFEA; border-radius: 8px; background: #FFFFFF; color: #2233B5; font-weight: 600">Réessayer</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #5A6079">Service indisponible</span>
+<div role="alert" style="flex: 1 1 auto; min-height: 280px; box-sizing: border-box; padding: 32px 24px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #EDEFF5; color: #474D66; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"></path><circle cx="12" cy="12" r="8"></circle></svg></span>
+<p style="margin: 0; font-weight: 600">Service des comptes momentanément indisponible</p>
+<p style="margin: 0; color: #5A6079">Vos données ne sont pas perdues. Réessayez dans quelques minutes.</p>
+<button type="button" style="margin-top: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #C9CFEA; border-radius: 8px; background: #FFFFFF; color: #2233B5; font-weight: 600">Réessayer</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #5A6079">Succès</span>
+<div role="status" style="flex: 1 1 auto; min-height: 280px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+<div aria-hidden="true" style="height: 88px; background: #2B3FD6; position: relative; overflow: hidden">
+<svg width="100%" height="88" viewBox="0 0 280 88" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0">
+<defs><pattern id="zse" width="44" height="44" patternUnits="userSpaceOnUse" x="8"><path fill="none" stroke="#8D9AF2" stroke-width="1" d="M44 22 37.55 28.45V37.55H28.45L22 44 15.55 37.55H6.45V28.45L0 22 6.45 15.55V6.45H15.55L22 0 28.45 6.45H37.55V15.55Z"></path></pattern>
+<path id="stse" d="M44 22 37.55 28.45V37.55H28.45L22 44 15.55 37.55H6.45V28.45L0 22 6.45 15.55V6.45H15.55L22 0 28.45 6.45H37.55V15.55Z"></path></defs>
+<rect width="280" height="88" fill="url(#zse)"></rect>
+<g fill="#1F2FAE"><use href="#stse" x="96" y="0"></use><use href="#stse" x="140" y="44"></use></g>
+<g fill="#5566E6"><use href="#stse" x="96" y="44"></use><use href="#stse" x="140" y="0"></use></g>
+<use href="#stse" x="118" y="22" fill="#F2A922"></use>
+</svg>
+</div>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Virement effectué</p>
+<p style="margin: 0; color: #5A6079">2 000,00 MAD vers votre compte épargne. Nouveaux soldes ci-dessous.</p>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<section aria-labelledby="h-motion" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-motion" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Mouvement</h2>
+<dl style="margin: 0; padding: 24px 32px; background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; display: grid; grid-template-columns: 240px 1fr; gap: 12px 24px">
+<dt style="font-weight: 600">Couleur, survol, appui</dt><dd style="margin: 0; color: #474D66">150 ms, ease. L’appui réduit le bouton à 98 %.</dd>
+<dt style="font-weight: 600">Panneau, feuille, fenêtre</dt><dd style="margin: 0; color: #474D66">200 à 250 ms : le panneau glisse depuis le bord d’où il vient, le fond s’assombrit.</dd>
+<dt style="font-weight: 600">Réduire les animations</dt><dd style="margin: 0; color: #474D66">Aucun mouvement : les changements sont immédiats, le chargement reste annoncé par son texte.</dd>
+</dl>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

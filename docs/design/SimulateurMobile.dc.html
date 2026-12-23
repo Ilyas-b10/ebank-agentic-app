@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Simulateur de crédit, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.dark :focus-visible{outline-color:#FFFFFF}
+.btn,.chip,.cmp,.bar,.tab{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-p:disabled{background:#E1E4EE;color:#5A6079;cursor:not-allowed;transform:none}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.btn-q{background:transparent;color:#474D66;border:0}
+.btn-q:active{background:#EDEFF5}
+.chip{background:#FFFFFF;color:#474D66;border:1px solid #E1E4EE}
+.chip:active{background:#F0F2FA}
+.chip-on,.chip-on:active{background:#2B3FD6;color:#FFFFFF;border-color:#2B3FD6}
+.cmp{background:#FFFFFF;border:1px solid #E1E4EE}
+.cmp:active{background:#F3F5FE;border-color:#2B3FD6}
+.bar{background:transparent;border:0}
+.tab{color:#5A6079}
+.tab:active{background:#F0F2FA}
+.tab-on{color:#2233B5}
+.field{border:1px solid #858CA8;background:#FFFFFF;transition:border-color .15s ease,box-shadow .15s ease}
+.field:focus{outline:none;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.field[aria-invalid=true]{border-color:#C2312B;box-shadow:0 0 0 1px #C2312B}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:transparent}
+input[type=range]::-moz-range-track{height:6px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#2B3FD6;border:4px solid #FFFFFF;box-shadow:0 0 0 1px #2B3FD6;transition:box-shadow .15s ease}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#2B3FD6;border:4px solid #FFFFFF;box-shadow:0 0 0 1px #2B3FD6}
+input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 1px #2B3FD6,0 0 0 10px #D5DAFA}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0}}
+@keyframes sheet{from{transform:translateY(48px);opacity:0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<header class="dark" style="flex: none; box-sizing: border-box; padding: 48px 16px 16px; background: #12162B; color: #FFFFFF; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; color: #FFFFFF">Simuler un crédit</h1>
+<div aria-live="polite" style="display: flex; flex-direction: column; opacity: {{ resultOpacity }}">
+<div style="color: #D3D7E8">Vous remboursez chaque mois</div>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap">{{ monthly }}</div>
+<div style="color: #D3D7E8">MAD par mois, pendant {{ durationText }}</div>
+</div>
+</header>
+
+<main style="flex: 1 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 24px 16px 32px; display: flex; flex-direction: column; gap: 32px">
+<sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; padding: 12px 16px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E1E4EE; color: #474D66">Résultat pour {{ amountAria }} sur {{ durationText }}. Corrigez la saisie pour le mettre à jour.</p>
+</sc-if>
+
+<section aria-label="Montant" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<label for="amt-m" style="font-weight: 600">Montant</label>
+<span style="display: flex; align-items: center; gap: 8px"><input id="amt-m" class="field" type="text" inputmode="numeric" value="{{ amountText }}" onChange="{{ typeAmount }}" onBlur="{{ fixAmount }}" aria-invalid="{{ aInvalid }}" aria-describedby="amt-m-err" style="width: 160px; height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; color: #12162B; font-weight: 600; font-size: 20px; text-align: right"><span style="width: 40px; color: #5A6079">MAD</span></span>
+</div>
+<p id="amt-m-err" role="alert" style="margin: 0; min-height: 21px; font-size: 14px; color: #C2312B; text-align: right">{{ aErr }}</p>
+<input type="range" min="0" max="1000" step="1" value="{{ amountPos }}" onChange="{{ slideAmount }}" aria-label="Montant du crédit" aria-valuetext="{{ amountAria }}" style="background: linear-gradient(#2B3FD6, #2B3FD6) 0 50% / calc({{ aFill }} * (100% - 28px) + 14px) 6px no-repeat, linear-gradient(#C9CFEA, #C9CFEA) 0 50% / 100% 6px no-repeat">
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #5A6079"><span>1 000 MAD</span><span>5 000 000 MAD</span></div>
+</section>
+
+<section aria-label="Durée" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<label for="dur-m" style="font-weight: 600">Durée</label>
+<span style="display: flex; align-items: center; gap: 8px"><input id="dur-m" class="field" type="text" inputmode="numeric" value="{{ monthsText }}" onChange="{{ typeMonths }}" onBlur="{{ fixMonths }}" aria-invalid="{{ mInvalid }}" aria-describedby="dur-m-err" style="width: 160px; height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; color: #12162B; font-weight: 600; font-size: 20px; text-align: right"><span style="width: 40px; color: #5A6079">mois</span></span>
+</div>
+<p id="dur-m-err" role="alert" style="margin: 0; min-height: 21px; font-size: 14px; color: #C2312B; text-align: right">{{ mErr }}</p>
+<div role="group" aria-label="Durées rapides" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ quick }}" as="q" hint-placeholder-count="5">
+<button type="button" class="chip {{ q.cls }}" onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="min-height: 44px; padding: 8px 4px; border-radius: 999px; font-weight: 600; white-space: nowrap">{{ q.label }}</button>
+</sc-for>
+</div>
+<input type="range" min="6" max="360" step="6" value="{{ months }}" onChange="{{ slideMonths }}" aria-label="Durée du crédit en mois" aria-valuetext="{{ durationText }}" style="background: linear-gradient(#2B3FD6, #2B3FD6) 0 50% / calc({{ mFill }} * (100% - 28px) + 14px) 6px no-repeat, linear-gradient(#C9CFEA, #C9CFEA) 0 50% / 100% 6px no-repeat">
+<div style="display: flex; justify-content: space-between; font-size: 14px; color: #5A6079"><span>6 mois</span><span>30 ans</span></div>
+</section>
+
+<section aria-label="Coût" style="padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E1E4EE; display: flex; flex-direction: column; gap: 12px">
+<dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 12px 16px">
+<dt style="display: flex; align-items: center; gap: 8px; color: #474D66"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #F2A922"></span>Coût du crédit</dt><dd style="margin: 0; text-align: right; font-weight: 600; white-space: nowrap">{{ interest }} MAD</dd>
+<dt style="padding-left: 20px; color: #474D66">Total remboursé</dt><dd style="margin: 0; text-align: right; font-weight: 600; white-space: nowrap">{{ total }} MAD</dd>
+</dl>
+<p style="margin: 0; padding-top: 12px; border-top: 1px solid #E1E4EE; color: #474D66">Les intérêts représentent <strong style="color: #12162B; font-weight: 600">{{ share }}</strong> du montant emprunté.</p>
+</section>
+
+<section aria-labelledby="h-cmp-m" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-cmp-m" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Comparer avec une autre durée</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-if value="{{ cmp.hasShort }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="cmp" onClick="{{ cmp.short.pick }}" aria-label="{{ cmp.short.aria }}" style="padding: 16px; border-radius: 8px; text-align: left; display: flex; flex-direction: column; gap: 4px; color: #12162B">
+<span style="font-size: 14px; color: #5A6079">Plus courte</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">{{ cmp.short.dur }}</span>
+<span style="font-weight: 600">{{ cmp.short.monthly }} MAD</span>
+<span style="font-size: 14px; color: #474D66">{{ cmp.short.dm }} par mois</span>
+<span style="font-size: 14px; color: #474D66">{{ cmp.short.di }} d’intérêts</span>
+</button>
+</sc-if>
+<sc-if value="{{ cmp.noShort }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E1E4EE; color: #5A6079">Déjà à la durée minimum.</div>
+</sc-if>
+<sc-if value="{{ cmp.hasLong }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="cmp" onClick="{{ cmp.long.pick }}" aria-label="{{ cmp.long.aria }}" style="padding: 16px; border-radius: 8px; text-align: left; display: flex; flex-direction: column; gap: 4px; color: #12162B">
+<span style="font-size: 14px; color: #5A6079">Plus longue</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">{{ cmp.long.dur }}</span>
+<span style="font-weight: 600">{{ cmp.long.monthly }} MAD</span>
+<span style="font-size: 14px; color: #474D66">{{ cmp.long.dm }} par mois</span>
+<span style="font-size: 14px; color: #474D66">{{ cmp.long.di }} d’intérêts</span>
+</button>
+</sc-if>
+<sc-if value="{{ cmp.noLong }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E1E4EE; color: #5A6079">Déjà à la durée maximum.</div>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="h-years-m" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="h-years-m" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">{{ chartTitle }}</h2>
+<div style="display: flex; gap: 16px; font-size: 14px; color: #474D66">
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #12162B"></span>Capital</span>
+<span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #F2A922"></span>Intérêts</span>
+</div>
+<p aria-live="polite" style="margin: 0; min-height: 48px; color: #474D66"><strong style="color: #12162B; font-weight: 600">{{ sel.label }}</strong> : {{ sel.paid }} MAD remboursés, dont {{ sel.interest }} MAD d’intérêts.</p>
+<div role="group" aria-label="Remboursement par période, touchez une barre pour voir le détail" style="display: flex; align-items: stretch; gap: 4px; height: 196px; border-bottom: 1px solid #C9CFEA">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="5">
+<button type="button" class="bar" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" aria-label="{{ b.aria }}" style="flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center">
+<span style="width: 100%; max-width: 48px; height: {{ b.hi }}; background: #F2A922; border-radius: 4px 4px 0 0"></span>
+<span style="width: 100%; max-width: 48px; height: {{ b.hc }}; background: #12162B"></span>
+<span style="width: 100%; padding: 8px 0; font-size: 14px; white-space: nowrap; font-weight: {{ b.weight }}; color: {{ b.color }}; box-shadow: inset 0 -3px 0 {{ b.line }}">{{ b.short }}</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5A6079; text-align: center">Années</p>
+</section>
+</main>
+
+<div style="flex: none; padding: 12px 16px; background: #F5F6FA; border-top: 1px solid #E1E4EE">
+<button type="button" class="btn btn-p" onClick="{{ ask }}" disabled="{{ hasError }}" style="width: 100%; min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Demander ce crédit</button>
+</div>
+
+<nav aria-label="Navigation principale" style="flex: none; box-sizing: border-box; padding: 4px 4px 34px; background: #FFFFFF; border-top: 1px solid #E1E4EE; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Accueil</a>
+<a href="ComptesMobile.dc.html" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg>Virement</a>
+<a href="SimulateurMobile.dc.html" aria-current="page" class="tab tab-on" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>Crédit</a>
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+
+<sc-if value="{{ hasDialog }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10">
+<button type="button" onClick="{{ back }}" aria-label="Fermer" style="position: absolute; inset: 0; border: 0; background: #12162B; opacity: 0.4; cursor: default; animation: fade .2s ease"></button>
+<section role="dialog" aria-modal="true" aria-labelledby="rm-title" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; border-radius: 16px 16px 0 0; background: #FFFFFF; overflow: hidden; animation: sheet .25s ease">
+<sc-if value="{{ isRecap }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 8px 24px 50px; display: flex; flex-direction: column; gap: 24px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C9CFEA"></span>
+<div>
+<h2 id="rm-title" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Vérifiez votre demande</h2>
+<p style="margin: 4px 0 0; color: #474D66">Rien n’est envoyé avant votre confirmation.</p>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 12px 16px">
+<dt style="color: #5A6079">Montant</dt><dd style="margin: 0; text-align: right; font-weight: 600">{{ amountAria }}</dd>
+<dt style="color: #5A6079">Durée</dt><dd style="margin: 0; text-align: right; font-weight: 600">{{ durationText }}</dd>
+<dt style="color: #5A6079">Mensualité indicative</dt><dd style="margin: 0; text-align: right; font-weight: 600">{{ monthly }} MAD</dd>
+<dt style="color: #5A6079">Coût du crédit</dt><dd style="margin: 0; text-align: right; font-weight: 600">{{ interest }} MAD</dd>
+</dl>
+<p style="margin: 0; padding: 12px 16px; border-radius: 8px; background: #F5F6FA; color: #474D66">Un conseiller étudiera votre demande avant toute décision.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="btn btn-p" onClick="{{ send }}" disabled="{{ isSending }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600">
+<sc-if value="{{ isSending }}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#C9CFEA"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg></sc-if>
+{{ sendLabel }}
+</button>
+<button type="button" class="btn btn-q" onClick="{{ back }}" disabled="{{ isSending }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Modifier</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isSent }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="height: 112px; background: #2B3FD6; position: relative; overflow: hidden">
+<svg width="390" height="112" viewBox="0 0 390 112" style="position: absolute; inset: 0">
+<defs><pattern id="zsm" width="56" height="56" patternUnits="userSpaceOnUse" x="27" y="0"><path fill="none" stroke="#8D9AF2" stroke-width="1" d="M56 28 47.8 36.2V47.8H36.2L28 56 19.8 47.8H8.2V36.2L0 28 8.2 19.8V8.2H19.8L28 0 36.2 8.2H47.8V19.8Z"></path></pattern>
+<path id="stsm" d="M56 28 47.8 36.2V47.8H36.2L28 56 19.8 47.8H8.2V36.2L0 28 8.2 19.8V8.2H19.8L28 0 36.2 8.2H47.8V19.8Z"></path></defs>
+<rect width="390" height="112" fill="url(#zsm)"></rect>
+<g fill="#1F2FAE"><use href="#stsm" x="111" y="0"></use><use href="#stsm" x="223" y="56"></use></g>
+<g fill="#5566E6"><use href="#stsm" x="111" y="56"></use><use href="#stsm" x="223" y="0"></use></g>
+<use href="#stsm" x="167" y="28" fill="#F2A922"></use>
+</svg>
+</div>
+<div role="status" style="padding: 24px 24px 50px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="rm-title" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Demande envoyée</h2>
+<p style="margin: 0; color: #474D66">Référence <strong style="color: #12162B; font-weight: 600">CR-2026-0148</strong>. {{ amountAria }} sur {{ durationText }}. Vous suivrez la décision du conseiller dans « Mes demandes ».</p>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<a href="#" class="btn btn-p" style="min-height: 48px; box-sizing: border-box; padding: 12px 24px; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-weight: 600; text-decoration: none">Suivre ma demande</a>
+<button type="button" class="btn btn-q" onClick="{{ back }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Nouvelle simulation</button>
+</div>
+</div>
+</sc-if>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { amount: 150000, months: 60, aText: null, mText: null, aErr: '', mErr: '', bar: 0, step: 'sim' };
+  }
+  int(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); }
+  dec(n) { const p = Math.abs(n).toFixed(2).split('.'); return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1]; }
+  signed(n) { return (n >= 0 ? '+' : '−') + this.dec(n) + ' MAD'; }
+  calc(P, n) {
+    const r = 0.055 / 12;
+    const m = Math.round(P * r / (1 - Math.pow(1 + r, -n)) * 100) / 100;
+    const total = Math.round(m * n * 100) / 100;
+    return { m, total, interest: Math.round((total - P) * 100) / 100 };
+  }
+  dur(n) {
+    const y = Math.floor(n / 12), rest = n % 12;
+    return [y ? y + (y > 1 ? ' ans' : ' an') : '', rest ? rest + ' mois' : ''].filter(Boolean).join(' et ');
+  }
+  digits(v) { const d = String(v).replace(/\D/g, ''); return d === '' ? null : Number(d); }
+  periods(P, n, m) {
+    const r = 0.055 / 12, years = [];
+    let left = P;
+    for (let i = 0; i < n; i++) {
+      const y = Math.floor(i / 12);
+      if (!years[y]) years[y] = { from: y + 1, to: y + 1, c: 0, i: 0 };
+      const it = left * r;
+      years[y].i += it; years[y].c += m - it; left -= m - it;
+    }
+    const last = years[years.length - 1];
+    last.c += left; last.i -= left;
+    if (years.length <= 10) return { grouped: false, rows: years };
+    const rows = [];
+    years.forEach((x, k) => {
+      const g = Math.floor(k / 5);
+      if (!rows[g]) rows[g] = { from: x.from, to: x.to, c: 0, i: 0 };
+      rows[g].to = x.to; rows[g].c += x.c; rows[g].i += x.i;
+    });
+    return { grouped: true, rows };
+  }
+  renderVals() {
+    const s = this.state, P = s.amount, n = s.months;
+    const res = this.calc(P, n);
+    const hasError = !!(s.aErr || s.mErr);
+    const quickList = [12, 36, 60, 120, 240];
+    const shortN = quickList.filter((q) => q < n).pop() ?? (n > 6 ? 6 : null);
+    const longN = quickList.find((q) => q > n) ?? (n < 360 ? 360 : null);
+    const alt = (k) => {
+      if (k == null) return null;
+      const a = this.calc(P, k);
+      return { dur: this.dur(k), monthly: this.dec(a.m), dm: this.signed(a.m - res.m), di: this.signed(a.interest - res.interest),
+        aria: 'Choisir ' + this.dur(k) + ' : ' + this.dec(a.m) + ' MAD par mois, ' + this.dec(a.interest) + ' MAD d’intérêts',
+        pick: () => this.setState({ months: k, mText: null, mErr: '', bar: 0 }) };
+    };
+    const pr = this.periods(P, n, res.m);
+    const top = Math.max(...pr.rows.map((x) => x.c + x.i));
+    const longLabel = (x) => x.from === x.to ? 'Année ' + x.from : 'Années ' + x.from + ' à ' + x.to;
+    const bi = Math.min(s.bar, pr.rows.length - 1), sr = pr.rows[bi];
+    return {
+      hasError, aInvalid: !!s.aErr, mInvalid: !!s.mErr, aErr: s.aErr, mErr: s.mErr,
+      amountText: s.aText ?? this.int(P), monthsText: s.mText ?? String(n), months: n,
+      amountPos: Math.max(0, Math.round(1000 * Math.log(Math.max(P, 1000) / 1000) / Math.log(5000))),
+      aFill: (Math.max(0, Math.log(Math.max(P, 1000) / 1000) / Math.log(5000))).toFixed(4),
+      mFill: ((n - 6) / 354).toFixed(4),
+      amountAria: this.int(P) + ' MAD', durationText: this.dur(n),
+      monthly: this.dec(res.m), interest: this.dec(res.interest), total: this.dec(res.total),
+      share: (res.interest / P * 100).toFixed(1).replace('.', ',') + ' %',
+      resultOpacity: hasError ? '0.5' : '1',
+      quick: quickList.map((q) => ({ label: this.dur(q), on: q === n, cls: q === n ? 'chip-on' : '', pick: () => this.setState({ months: q, mText: null, mErr: '', bar: 0 }) })),
+      cmp: { hasShort: shortN != null, noShort: shortN == null, hasLong: longN != null, noLong: longN == null, short: alt(shortN) || {}, long: alt(longN) || {} },
+      chartTitle: pr.grouped ? 'Par tranche de 5 ans' : 'Chaque année',
+      sel: { label: longLabel(sr), paid: this.dec(sr.c + sr.i), interest: this.dec(sr.i) },
+      bars: pr.rows.map((x, k) => ({
+        hi: Math.max(2, Math.round(x.i / top * 140)) + 'px', hc: Math.max(2, Math.round(x.c / top * 140)) + 'px',
+        short: x.from === x.to ? String(x.from) : x.from + '–' + x.to, on: k === bi, weight: k === bi ? '600' : '500', color: k === bi ? '#2233B5' : '#5A6079', line: k === bi ? '#2B3FD6' : 'transparent',
+        aria: longLabel(x) + ' : ' + this.dec(x.c + x.i) + ' MAD remboursés, dont ' + this.dec(x.i) + ' MAD d’intérêts',
+        pick: () => this.setState({ bar: k })
+      })),
+      slideAmount: (e) => {
+        const v = 1000 * Math.pow(5000, Number(e.target.value) / 1000);
+        const q = v < 100000 ? 1000 : v < 1000000 ? 5000 : 50000;
+        this.setState({ amount: Math.min(5000000, Math.max(1000, Math.round(v / q) * q)), aText: null, aErr: '', bar: 0 });
+      },
+      slideMonths: (e) => this.setState({ months: Number(e.target.value), mText: null, mErr: '', bar: 0 }),
+      typeAmount: (e) => {
+        const v = this.digits(e.target.value);
+        if (v == null || v === 0) return this.setState({ aText: e.target.value, aErr: 'Saisissez un montant en dirhams.' });
+        if (v > 5000000) return this.setState({ aText: e.target.value, aErr: '5 000 000 MAD au maximum.' });
+        this.setState({ aText: e.target.value, aErr: '', amount: v, bar: 0 });
+      },
+      typeMonths: (e) => {
+        const v = this.digits(e.target.value);
+        if (v == null) return this.setState({ mText: e.target.value, mErr: 'Saisissez une durée en mois.' });
+        if (v < 6) return this.setState({ mText: e.target.value, mErr: '6 mois au minimum.' });
+        if (v > 360) return this.setState({ mText: e.target.value, mErr: '360 mois (30 ans) au maximum.' });
+        this.setState({ mText: e.target.value, mErr: '', months: v, bar: 0 });
+      },
+      fixAmount: () => { if (!this.state.aErr) this.setState({ aText: null }); },
+      fixMonths: () => { if (!this.state.mErr) this.setState({ mText: null }); },
+      hasDialog: s.step !== 'sim', isRecap: s.step === 'recap' || s.step === 'sending', isSending: s.step === 'sending', isSent: s.step === 'sent',
+      sendLabel: s.step === 'sending' ? 'Envoi en cours…' : 'Envoyer la demande',
+      ask: () => { if (!hasError) this.setState({ step: 'recap' }); },
+      send: () => { this.setState({ step: 'sending' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ step: 'sent' }), 900); },
+      back: () => { if (this.state.step !== 'sending') this.setState({ step: 'sim' }); }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>
