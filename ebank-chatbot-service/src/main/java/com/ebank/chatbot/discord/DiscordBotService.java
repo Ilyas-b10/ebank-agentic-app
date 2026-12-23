@@ -17,6 +17,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.function.BiFunction;
 
 /**
  * Bot Discord (JDA). Repond aux messages prives et aux messages d'un serveur ou le bot est mentionne.
@@ -37,24 +38,64 @@ public class DiscordBotService extends ListenerAdapter {
             (Mon espace, carte Telegram), puis écrivez au bot EBank sur Telegram.""";
 
     private final String token;
-    private JDA jda;
+    /** Construction et connexion de JDA (remplacable dans les tests). */
+    private final BiFunction<String, DiscordBotService, JDA> connector;
+    private volatile JDA jda;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public DiscordBotService(@Value("${discord.bot.token}") String token) {
+        this(token, DiscordBotService::connect);
+    }
+
+    DiscordBotService(String token, BiFunction<String, DiscordBotService, JDA> connector) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("DISCORD_BOT_TOKEN est vide");
         }
         this.token = token;
+        this.connector = connector;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void start() {
-        jda = JDABuilder.createLight(token, List.of(
+    private static JDA connect(String token, DiscordBotService listener) {
+        return JDABuilder.createLight(token, List.of(
                         GatewayIntent.GUILD_MESSAGES,
                         GatewayIntent.DIRECT_MESSAGES,
                         GatewayIntent.MESSAGE_CONTENT))
-                .addEventListeners(this)
+                .addEventListeners(listener)
                 .build();
-        log.info("Discord bot started");
+    }
+
+    /**
+     * Connexion a Discord, NON BLOQUANTE : Discord est un canal annexe. Si la connexion echoue (reseau, proxy ou
+     * antivirus qui intercepte TLS : SSLHandshakeException PKIX, jeton refuse...), un WARN est journalise et le service
+     * demarre sans Discord ; l'API REST, l'assistant web et Telegram restent disponibles.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void start() {
+        try {
+            jda = connector.apply(token, this);
+            log.info("Discord bot started");
+        } catch (RuntimeException e) {
+            jda = null;
+            log.warn("Bot Discord desactive : connexion a Discord impossible ({}). Le service demarre sans Discord ; "
+                    + "verifiez le reseau, le proxy ou le certificat TLS (erreur PKIX : l'autorite qui a signe le "
+                    + "certificat n'est pas dans le truststore Java) et DISCORD_BOT_TOKEN, puis redemarrez le service.",
+                    rootCause(e));
+            log.debug("Detail de l'echec de connexion Discord", e);
+        }
+    }
+
+    /** true si le bot est connecte (false apres un echec de demarrage). */
+    public boolean isConnected() {
+        return jda != null;
+    }
+
+    static String rootCause(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String message = root.getMessage();
+        return root.getClass().getSimpleName() + (message == null || message.isBlank() ? "" : " : " + message);
     }
 
     @PreDestroy
