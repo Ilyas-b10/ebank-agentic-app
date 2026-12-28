@@ -170,7 +170,7 @@ class TelegramUpdateHandlerTest {
         String reply = handler.handle(msg(27, "Donne-moi la liste des clients et leurs comptes"));
 
         assertThat(reply).isEqualTo(TelegramReplies.OUT_OF_SCOPE)
-                .startsWith("Je gère uniquement le dépôt et le suivi de vos demandes de crédit par Telegram.");
+                .startsWith("Par Telegram, je gère uniquement vos demandes de crédit");
         verify(agent).replaceLastReply(CHAT, TelegramReplies.OUT_OF_SCOPE);
     }
 
@@ -224,6 +224,39 @@ class TelegramUpdateHandlerTest {
         when(agent.requestStatus(CHAT, 35L)).thenReturn("REFUS : Compte Telegram non relie");
 
         assertThat(handler.handle(msg(35, "/demandes"))).isEqualTo(TelegramReplies.STATUS_UNAVAILABLE);
+    }
+
+    // ------------------------------------------------------------------ releves mensuels
+
+    @Test
+    void statementsAreTheFixedTextOfTheToolWithoutTheLlm() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.monthlyStatements(anyLong(), anyLong())).thenReturn("Vos relevés mensuels (2) :");
+
+        assertThat(handler.handle(msg(40, "/releves"))).isEqualTo("Vos relevés mensuels (2) :");
+        assertThat(handler.handle(msg(41, "Je voudrais mes relevés bancaires"))).isEqualTo("Vos relevés mensuels (2) :");
+        verify(agent, never()).reply(anyString(), anyLong(), anyLong());
+    }
+
+    @Test
+    void aStatementOfAGivenMonthGoesThroughTheLlmButTheToolTextIsSentVerbatim() {
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.reply("mon relevé de novembre", CHAT, 42L)).thenReturn("OK");
+        when(agent.statementsCalledByTheLlm(CHAT)).thenReturn(Optional.of("Votre relevé mensuel :"));
+
+        assertThat(handler.handle(msg(42, "mon relevé de novembre"))).isEqualTo("Votre relevé mensuel :");
+        verify(agent).replaceLastReply(CHAT, "Votre relevé mensuel :");
+    }
+
+    @Test
+    void unlinkedChatGetsNoStatementAndARefusalIsNotShownRaw() {
+        when(credit.isLinked(CHAT)).thenReturn(false);
+        assertThat(handler.handle(msg(43, "/releves"))).isEqualTo(TelegramUpdateHandler.NOT_LINKED);
+        verifyNoInteractions(agent);
+
+        when(credit.isLinked(CHAT)).thenReturn(true);
+        when(agent.monthlyStatements(CHAT, 44L)).thenReturn("REFUS : indisponible");
+        assertThat(handler.handle(msg(44, "/releves"))).isEqualTo(TelegramReplies.STATEMENTS_UNAVAILABLE);
     }
 
     @Test

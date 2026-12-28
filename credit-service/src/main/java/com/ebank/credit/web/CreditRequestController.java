@@ -100,7 +100,7 @@ public class CreditRequestController {
         return CreditRequestDto.from(request);
     }
 
-    /** CONSEILLER : accepter ou refuser (motif obligatoire pour un refus). */
+    /** CONSEILLER : accepter ou refuser, toujours avec un motif. */
     @PutMapping("/{id}/decision")
     @PreAuthorize("hasRole('CONSEILLER')")
     public CreditRequestDto decide(@PathVariable Long id, @RequestBody(required = false) DecisionRequest body) {

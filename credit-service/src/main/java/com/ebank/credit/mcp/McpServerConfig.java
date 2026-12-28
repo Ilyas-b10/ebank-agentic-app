@@ -8,9 +8,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class McpServerConfig {
 
-    /** Expose les outils @Tool de CreditMcpTools sur le serveur MCP (SSE : /sse, /mcp/message). */
+    /** Expose les outils @Tool de CreditMcpTools et de StatementMcpTools sur le serveur MCP (SSE : /sse, /mcp/message). */
     @Bean
-    public ToolCallbackProvider creditTools(CreditMcpTools creditMcpTools) {
-        return MethodToolCallbackProvider.builder().toolObjects(creditMcpTools).build();
+    public ToolCallbackProvider creditTools(CreditMcpTools creditMcpTools, StatementMcpTools statementMcpTools) {
+        return MethodToolCallbackProvider.builder().toolObjects(creditMcpTools, statementMcpTools).build();
     }
 }

@@ -130,10 +130,10 @@ public class CreditRequestService {
         if (cleanReason != null && cleanReason.isEmpty()) {
             cleanReason = null;
         }
-        if (decision == Decision.REFUSER && cleanReason == null) {
-            throw badRequest("Le motif est obligatoire pour un refus");
+        if (cleanReason == null) {
+            throw badRequest("Le motif de la décision est obligatoire");
         }
-        if (cleanReason != null && cleanReason.length() > MAX_REASON_LENGTH) {
+        if (cleanReason.length() > MAX_REASON_LENGTH) {
             throw badRequest("Le motif ne peut pas dépasser " + MAX_REASON_LENGTH + " caractères");
         }
         CreditRequest request = get(id);
