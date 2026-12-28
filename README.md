@@ -673,6 +673,7 @@ Points couverts par les tests automatiques :
 - routage du bot, décidé par le code ;
 - suivi des demandes, limité au client relié ;
 - job des relevés : montants, relance sans doublon, reprise après une panne, mois sans opération, PDF ;
+- intégrité des soldes : dépôts et virements simultanés, montants invalides, devises différentes ;
 - publication Kafka après commit (broker embarqué) ;
 - topologie Kafka Streams (TopologyTestDriver) ;
 - chaîne Kafka → analytics → REST et SSE (broker embarqué) ;

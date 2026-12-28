@@ -35,6 +35,7 @@ public class TelegramBotService {
 
     private final TelegramUpdateHandler handler;
     private final RestClient restClient;
+    private final String token;
     private final ExecutorService executor = Executors.newFixedThreadPool(8);
 
     private volatile boolean running = false;
@@ -45,6 +46,7 @@ public class TelegramBotService {
             throw new IllegalStateException("TELEGRAM_BOT_TOKEN est vide");
         }
         this.handler = handler;
+        this.token = token;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(10));
@@ -98,7 +100,7 @@ public class TelegramBotService {
                 if (!running) {
                     break;
                 }
-                log.warn("Telegram polling error : {}", e.getMessage());
+                log.warn("Telegram polling error : {}", withoutToken(e.getMessage(), token));
                 try {
                     Thread.sleep(5000);
                 } catch (InterruptedException ie) {
@@ -132,6 +134,11 @@ public class TelegramBotService {
         });
     }
 
+    /** Une erreur reseau contient l'URL appelee, donc le jeton du bot : il ne doit jamais arriver dans les logs. */
+    static String withoutToken(String message, String token) {
+        return message == null ? null : message.replace(token, "***");
+    }
+
     private void sendTyping(long chatId) {
         try {
             restClient.post()
@@ -141,7 +148,7 @@ public class TelegramBotService {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
-            log.debug("sendChatAction failed : {}", e.getMessage());
+            log.debug("sendChatAction failed : {}", withoutToken(e.getMessage(), token));
         }
     }
 
@@ -155,7 +162,7 @@ public class TelegramBotService {
                         .retrieve()
                         .toBodilessEntity();
             } catch (Exception e) {
-                log.error("Telegram sendMessage failed : {}", e.getMessage());
+                log.error("Telegram sendMessage failed : {}", withoutToken(e.getMessage(), token));
             }
         }
     }
