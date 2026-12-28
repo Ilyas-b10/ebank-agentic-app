@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Preuves curl des scenarios de demo 3 et 4 (voir README, « Scenarios de demonstration »).
-#   bash scripts/demo-curl.sh            # les deux scenarios
+# Preuves curl des scenarios de demo 3, 4 et 6 (voir README, « Scenarios de demonstration »).
+#   bash scripts/demo-curl.sh            # les trois scenarios
 #   bash scripts/demo-curl.sh 3          # scenario 3 seulement (403)
 #   bash scripts/demo-curl.sh 4          # scenario 4 seulement (depot Telegram interrompu)
-# Prerequis : services demarres, curl. Le scenario 4 lit EBANK_CHATBOT_CLIENT_SECRET dans l'environnement ou dans
+#   bash scripts/demo-curl.sh 6 [AAAA-MM]  # scenario 6 seulement (releves mensuels, mois precedent par defaut)
+# Prerequis : services demarres, curl. Les scenarios 4 et 6 lisent EBANK_CHATBOT_CLIENT_SECRET dans l'environnement ou dans
 # .env (jamais affiche). Mots de passe des comptes de demo : ceux documentes dans le README.
 set -u
 cd "$(dirname "$0")/.."
@@ -24,6 +25,19 @@ user_token() {
 }
 # code HTTP seul : curl -s -o /dev/null -w '%{http_code}' ...
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+# session MCP (transport SSE), comme le chatbot : mcp_open JETON, puis mcp '{...}', reponses dans $SSE, puis mcp_close
+mcp_open() {
+  MCP_TOKEN=$1; SSE=$(mktemp)
+  curl -sN "$CREDIT/sse" -H "Authorization: Bearer $MCP_TOKEN" > "$SSE" &
+  MCP_PID=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q '^data:' "$SSE" && break; sleep 0.5; done
+  MCP_ENDPOINT=$(grep -m1 '^data:' "$SSE" | sed 's/^data://' | tr -d '\r ')
+  mcp '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
+  mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+}
+mcp() { curl -s -o /dev/null -X POST "$CREDIT$MCP_ENDPOINT" -H "Authorization: Bearer $MCP_TOKEN" -H 'Content-Type: application/json' -d "$1"; sleep 1; }
+mcp_close() { kill "$MCP_PID" 2>/dev/null; rm -f "$SSE"; }
 
 TOKEN_C1=$(user_token client1 Client1-demo)
 TOKEN_C2=$(user_token client2 Client2-demo)
@@ -62,7 +76,7 @@ scenario3() {
 scenario4() {
   echo "== Scenario 4 : un depot Telegram interrompu avant confirmation ne cree aucune demande"
   [ -n "${EBANK_CHATBOT_CLIENT_SECRET:-}" ] || { ko "EBANK_CHATBOT_CLIENT_SECRET absente (environnement ou .env)"; return; }
-  local BOT CHAT=990000004 SSE codebody linkcode before after total_before total_after endpoint pid
+  local BOT CHAT=990000004 linkcode before after total_before total_after
   BOT=$(curl -s "$KC" -d grant_type=client_credentials -d client_id=ebank-chatbot \
         --data-urlencode "client_secret=$EBANK_CHATBOT_CLIENT_SECRET" | field access_token)
   [ -n "$BOT" ] && ok "jeton du chatbot (client credentials ebank-chatbot)" || { ko "jeton du chatbot refuse"; return; }
@@ -77,14 +91,7 @@ scenario4() {
   total_before=$(curl -s "$GW/credit-service/api/credits/stats" -H "Authorization: Bearer $TOKEN_CONS" | field total)
 
   # 2. session MCP (transport SSE), comme le chatbot
-  SSE=$(mktemp)
-  curl -sN "$CREDIT/sse" -H "Authorization: Bearer $BOT" > "$SSE" &
-  pid=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q '^data:' "$SSE" && break; sleep 0.5; done
-  endpoint=$(grep -m1 '^data:' "$SSE" | sed 's/^data://' | tr -d '\r ')
-  mcp() { curl -s -o /dev/null -X POST "$CREDIT$endpoint" -H "Authorization: Bearer $BOT" -H 'Content-Type: application/json' -d "$1"; sleep 1; }
-  mcp '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
-  mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  mcp_open "$BOT"
 
   # 3. le bot prepare un brouillon (montant et duree recueillis) : ce n'est pas une demande
   mcp "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"preparerDemandeCredit\",\"arguments\":{\"chatId\":$CHAT,\"messageId\":1,\"montant\":45000,\"dureeMois\":36}}}"
@@ -99,7 +106,7 @@ scenario4() {
   grep '"id":3' "$SSE" | grep -q 'BROUILLON ANNULE' && ok "echange interrompu : brouillon annule" || ko "annulation"
   mcp "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"confirmerDemandeCredit\",\"arguments\":{\"chatId\":$CHAT,\"messageId\":3}}}"
   grep '"id":4' "$SSE" | grep -q 'REFUS' && ok "confirmation apres interruption refusee" || ko "confirmation acceptee"
-  kill "$pid" 2>/dev/null; rm -f "$SSE"
+  mcp_close
 
   after=$(curl -s "$GW/credit-service/api/credits/me" -H "Authorization: Bearer $TOKEN_C2" | grep -o '"reference"' | wc -l)
   total_after=$(curl -s "$GW/credit-service/api/credits/stats" -H "Authorization: Bearer $TOKEN_CONS" | field total)
@@ -109,10 +116,58 @@ scenario4() {
   expect "deliaison du chat de test" "$(code -X DELETE "$GW/credit-service/api/telegram/link" -H "Authorization: Bearer $TOKEN_C2")" 204
 }
 
+scenario6() {
+  local month=${1:-$(date -d "$(date +%Y-%m-01) -1 day" +%Y-%m)} ST="$GW/statement-service/api/statements"
+  local first second read count_before count_after one id body bot linkcode CHAT=990000006
+  echo "== Scenario 6 : releves mensuels de $month (Spring Batch), relance sans doublon"
+  mine() { curl -s "$ST/me" -H "Authorization: Bearer $1"; }
+
+  expect "client1 lance le job                   POST /statements/runs" \
+    "$(code -X POST "$ST/runs?month=$month" -H "Authorization: Bearer $TOKEN_C1")" 403
+  first=$(curl -s -X POST "$ST/runs?month=$month" -H "Authorization: Bearer $TOKEN_CONS"); read=$(echo "$first" | field read)
+  [ "$(echo "$first" | field status)" = COMPLETED ] && [ "${read:-0}" -gt 0 ] \
+    && ok "job termine : $read comptes actifs, $(echo "$first" | field created) crees, $(echo "$first" | field existing) deja existants" \
+    || { ko "job : $first"; return; }
+
+  # montants d'un releve de client1 : ouverture + credits - debits = cloture
+  one=$(mine "$TOKEN_C1" | tr '{' '\n' | grep "\"month\":\"$month\"" | head -1); id=$(echo "$one" | field id)
+  echo "$one" | awk -v o="$(echo "$one" | field openingBalance)" -v c="$(echo "$one" | field totalCredit)" \
+    -v d="$(echo "$one" | field totalDebit)" -v e="$(echo "$one" | field closingBalance)" \
+    '{ x=o+c-d-e; exit !(o != "" && x<0.005 && x>-0.005) }' \
+    && ok "releve $id : $(echo "$one" | field openingBalance) + $(echo "$one" | field totalCredit) - $(echo "$one" | field totalDebit) = $(echo "$one" | field closingBalance) MAD" \
+    || ko "montants incoherents : $one"
+  curl -s "$ST/me/$id/pdf" -H "Authorization: Bearer $TOKEN_C1" | head -c 5 | grep -q '%PDF-' && ok "client1 telecharge le PDF du releve $id" || ko "PDF"
+  expect "client2 lit le releve de client1       GET  /statements/me/$id" "$(code "$ST/me/$id" -H "Authorization: Bearer $TOKEN_C2")" 404
+
+  count_before=$(mine "$TOKEN_C1" | grep -o '"accountId"' | wc -l)
+  second=$(curl -s -X POST "$ST/runs?month=$month" -H "Authorization: Bearer $TOKEN_CONS")
+  count_after=$(mine "$TOKEN_C1" | grep -o '"accountId"' | wc -l)
+  [ "$(echo "$second" | field created)" = 0 ] && [ "$(echo "$second" | field existing)" = "$read" ] && [ "$count_before" = "$count_after" ] \
+    && ok "job relance pour $month : 0 cree, $read deja existants, client1 garde $count_after releves" || ko "relance : $second"
+  expect "mois en cours refuse                   POST /statements/runs" \
+    "$(code -X POST "$ST/runs?month=$(date +%Y-%m)" -H "Authorization: Bearer $TOKEN_CONS")" 400
+
+  # outil MCP consulterMesReleves, avec un chat de test relie a client2
+  [ -n "${EBANK_CHATBOT_CLIENT_SECRET:-}" ] || { ko "EBANK_CHATBOT_CLIENT_SECRET absente (environnement ou .env)"; return; }
+  bot=$(curl -s "$KC" -d grant_type=client_credentials -d client_id=ebank-chatbot \
+        --data-urlencode "client_secret=$EBANK_CHATBOT_CLIENT_SECRET" | field access_token)
+  linkcode=$(curl -s -X POST "$GW/credit-service/api/telegram/link-code" -H "Authorization: Bearer $TOKEN_C2" | field code)
+  expect "chat $CHAT relie a client2" "$(code -X POST "$GW/credit-service/api/telegram/links" -H "Authorization: Bearer $bot" \
+        -H 'Content-Type: application/json' -d "{\"chatId\":$CHAT,\"code\":\"$linkcode\"}")" 200
+  mcp_open "$bot"
+  mcp "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"consulterMesReleves\",\"arguments\":{\"chatId\":$CHAT,\"messageId\":1,\"mois\":\"$month\"}}}"
+  mcp "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"consulterMesReleves\",\"arguments\":{\"chatId\":123456,\"messageId\":1}}}"
+  grep '"id":2' "$SSE" | grep -q 'Solde de cl' && ok "MCP : le chat relie recoit les releves de client2" || ko "MCP : $(grep '"id":2' "$SSE")"
+  grep '"id":3' "$SSE" | grep -q 'REFUS' && ok "MCP : un chat non relie est refuse" || ko "MCP : chat non relie"
+  mcp_close
+  expect "deliaison du chat de test" "$(code -X DELETE "$GW/credit-service/api/telegram/link" -H "Authorization: Bearer $TOKEN_C2")" 204
+}
+
 case "${1:-all}" in
   3) scenario3 ;;
   4) scenario4 ;;
-  *) scenario3; scenario4 ;;
+  6) scenario6 "${2:-}" ;;
+  *) scenario3; scenario4; scenario6 ;;
 esac
 echo
 [ "$FAIL" -eq 0 ] && echo "Tous les controles sont OK" || echo "$FAIL controle(s) en echec"

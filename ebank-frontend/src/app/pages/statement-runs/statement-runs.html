@@ -20,7 +20,7 @@
     </div>
     @if (result(); as r) {
       <p class="eb-alert eb-alert-success m-0" role="status" data-testid="run-result">
-        <strong>{{ label(r.month) }}</strong> : {{ resultText(r) }}
+        <span><strong>{{ label(r.month) }}</strong> : {{ resultText(r) }}</span>
       </p>
     }
     @if (error()) {
