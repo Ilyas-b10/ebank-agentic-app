@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
   },
   {
+    path: 'accounts/releves',
+    title: 'Relevés mensuels · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
+    loadComponent: () => import('./pages/statement-runs/statement-runs').then((m) => m.StatementRuns),
+  },
+  {
     path: 'accounts/:id',
     title: 'Détail du compte · EBank',
     canActivate: [autoLoginPartialRoutesGuard, roleGuard('CONSEILLER')],
@@ -60,6 +66,12 @@ export const routes: Routes = [
     title: 'Virement · EBank',
     canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
     loadComponent: () => import('./pages/my-transfer/my-transfer').then((m) => m.MyTransfer),
+  },
+  {
+    path: 'mes-comptes/releves',
+    title: 'Mes relevés · EBank',
+    canActivate: [autoLoginPartialRoutesGuard, roleGuard('CLIENT')],
+    loadComponent: () => import('./pages/my-statements/my-statements').then((m) => m.MyStatements),
   },
   {
     path: 'mes-demandes',

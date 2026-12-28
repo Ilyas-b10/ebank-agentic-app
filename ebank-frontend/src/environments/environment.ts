@@ -20,5 +20,6 @@ export const environment = {
     credits: '/credit-service/api/credits',
     telegram: '/credit-service/api/telegram',
     analytics: '/analytics-service/api/analytics',
+    statements: '/statement-service/api/statements',
   },
 };

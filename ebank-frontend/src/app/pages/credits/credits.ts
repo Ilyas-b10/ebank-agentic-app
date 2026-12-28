@@ -158,8 +158,8 @@ export class Credits {
   protected readonly outcome = signal<Outcome | null>(null);
 
   protected readonly reasonError = computed(() =>
-    this.triedSave() && this.choice() === 'REFUSER' && !this.reason().trim()
-      ? 'Indiquez le motif du refus : le client le verra.'
+    this.triedSave() && this.choice() && !this.reason().trim()
+      ? `Indiquez le motif ${this.choice() === 'REFUSER' ? 'du refus' : 'de l’acceptation'} : le client le verra.`
       : null,
   );
 
