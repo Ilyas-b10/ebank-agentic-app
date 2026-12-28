@@ -85,6 +85,12 @@ describe('Conseiller, crédits', () => {
     const { el, click, setData } = setup(decide, { demande: '2' });
     expect(el.querySelector('.cr-panel h2')?.textContent).toContain('CR-2026-0142');
     click('.cr-choice', 'Accepter');
+    click('[data-testid="save-decision"]');
+    expect(decide).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-testid="reason-error"]')?.textContent).toContain('motif de l’acceptation');
+    const area = el.querySelector<HTMLTextAreaElement>('.cr-panel textarea')!;
+    area.value = 'Dossier complet';
+    area.dispatchEvent(new Event('input'));
     setData([req(1, 1), { ...req(2, 2), status: 'ACCEPTEE' }]);
     click('[data-testid="save-decision"]');
     expect(el.querySelector('[data-testid="conflict"]')?.textContent).toContain('Un autre conseiller a déjà traité cette demande');

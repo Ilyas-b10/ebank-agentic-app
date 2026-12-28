@@ -130,7 +130,7 @@
             </div>
           </fieldset>
           <label class="eb-stack-sm" style="gap: 8px">
-            <span class="eb-label">{{ choice() === 'REFUSER' ? 'Motif du refus (obligatoire)' : 'Motif (facultatif)' }}</span>
+            <span class="eb-label">{{ choice() === 'REFUSER' ? 'Motif du refus (obligatoire)' : 'Motif de la décision (obligatoire)' }}</span>
             <textarea class="eb-field" rows="3" [maxLength]="maxReason" [value]="reason()" (input)="reason.set($any($event.target).value)"
                       [attr.aria-invalid]="!!reasonError()" aria-describedby="reason-err" [disabled]="deciding()"
                       [placeholder]="choice() === 'REFUSER' ? 'Le client lira ce motif.' : 'Par exemple : dossier complet.'"></textarea>

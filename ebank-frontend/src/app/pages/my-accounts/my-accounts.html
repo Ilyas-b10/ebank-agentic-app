@@ -1,6 +1,9 @@
 <div class="eb-page eb-has-primary-action">
   <header class="eb-page-header">
     <h1 class="eb-h1">Mes comptes</h1>
+    <a routerLink="/mes-comptes/releves" class="eb-btn eb-btn-secondary" style="margin-left: auto">
+      <eb-icon name="document" [stroke]="2" />Mes relevés
+    </a>
     <div class="eb-primary-action">
       <a routerLink="/mes-comptes/virement" [queryParams]="selectedId() ? { depuis: selectedId() } : {}" class="eb-btn eb-btn-primary">
         <eb-icon name="transfer" [stroke]="2" />Faire un virement

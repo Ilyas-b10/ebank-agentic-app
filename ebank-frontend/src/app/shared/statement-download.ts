@@ -2,6 +2,7 @@ import { Component, computed, inject, input, linkedSignal, output, signal } from
 import { AccountType } from '../core/models/account.model';
 import { MyAccount, shortAccountId } from '../core/models/my-account.model';
 import { MyAccountsService } from '../core/services/my-accounts.service';
+import { saveBlob } from '../core/utils/download';
 import { ACCOUNT_TYPE_LABELS } from '../core/utils/format';
 import { toErrorMessage } from '../core/utils/http-error';
 import { EbIcon } from '../ui/icon';
@@ -124,14 +125,7 @@ export class StatementDialog {
     this.service.statement(account.id, from, to).subscribe({
       next: (blob) => {
         const name = statementFilename(account.id, account.type, from, to);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saveBlob(blob, name);
         this.filename.set(name);
         this.phase.set('DONE');
       },

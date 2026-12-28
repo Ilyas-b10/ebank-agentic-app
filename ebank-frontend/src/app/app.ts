@@ -45,7 +45,7 @@ export class App {
     { path: '/credits', label: 'Crédits', icon: 'document', role: 'CONSEILLER' },
     { path: '/bot', label: 'Assistant', icon: 'chat', role: 'CONSEILLER' },
     { path: '/mon-espace', label: 'Accueil', icon: 'home', role: 'CLIENT' },
-    { path: '/mes-comptes', label: 'Comptes', icon: 'wallet', role: 'CLIENT', exact: true },
+    { path: '/mes-comptes', label: 'Comptes', icon: 'wallet', role: 'CLIENT', exact: true, alsoActiveOn: ['/mes-comptes/releves'] },
     { path: '/mes-comptes/virement', label: 'Virement', icon: 'transfer', role: 'CLIENT' },
     { path: '/simulateur', label: 'Crédit', icon: 'credit', role: 'CLIENT', alsoActiveOn: ['/mes-demandes'] },
     { path: '/assistant', label: 'Assistant', icon: 'chat', role: 'CLIENT' },
@@ -75,7 +75,6 @@ export class App {
   protected isActive(link: NavLink): boolean {
     const path = (this.url() ?? '/').split(/[?#]/)[0];
     const matches = (prefix: string) => path === prefix || (prefix !== '/' && path.startsWith(prefix + '/'));
-    if (link.exact) return path === link.path;
-    return matches(link.path) || (link.alsoActiveOn ?? []).some(matches);
+    return (link.exact ? path === link.path : matches(link.path)) || (link.alsoActiveOn ?? []).some(matches);
   }
 }
