@@ -12,12 +12,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 
-import java.util.Date;
-import java.util.UUID;
+import java.time.Instant;
+import java.time.ZoneId;
 
 @SpringBootApplication
 @EnableFeignClients
 public class EbankServiceApplication {
+
+    private static final ZoneId ZONE = ZoneId.of("Africa/Casablanca");
 
     public static void main(String[] args) {
         SpringApplication.run(EbankServiceApplication.class, args);
@@ -46,28 +48,16 @@ public class EbankServiceApplication {
     private void createAccountWithOperations(BankAccountRepository bankAccountRepository,
                                              AccountOperationRepository accountOperationRepository,
                                              Long customerId, AccountType type, double initialBalance) {
-        BankAccount account = new BankAccount();
-        account.setId(UUID.randomUUID().toString());
-        account.setCreatedAt(new Date());
-        account.setCurrency("MAD");
-        account.setType(type);
-        account.setCustomerId(customerId);
-        account.setBalance(initialBalance);
+        Instant now = Instant.now();
+        BankAccount account = DemoAccounts.account(customerId, type, initialBalance, now, ZONE);
         bankAccountRepository.save(account);
 
         double balance = initialBalance;
-        for (int i = 1; i <= 3; i++) {
-            double creditAmount = 1000 * i;
-            balance += creditAmount;
-            accountOperationRepository.save(new AccountOperation(null, new Date(), creditAmount,
-                    OperationType.CREDIT, "Initial credit #" + i, account));
-
-            double debitAmount = 300 * i;
-            balance -= debitAmount;
-            accountOperationRepository.save(new AccountOperation(null, new Date(), debitAmount,
-                    OperationType.DEBIT, "Initial debit #" + i, account));
+        for (AccountOperation operation : DemoAccounts.operations(account, now, ZONE)) {
+            accountOperationRepository.save(operation);
+            balance += operation.getType() == OperationType.CREDIT ? operation.getAmount() : -operation.getAmount();
         }
-        account.setBalance(balance);
+        account.setBalance(Math.round(balance * 100.0) / 100.0);
         bankAccountRepository.save(account);
     }
 }
