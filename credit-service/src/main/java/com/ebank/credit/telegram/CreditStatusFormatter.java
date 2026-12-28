@@ -40,7 +40,12 @@ public final class CreditStatusFormatter {
                     .append(r.getChannel() == Channel.TELEGRAM ? " via Telegram" : " sur le site web");
             switch (r.getStatus()) {
                 case EN_ATTENTE -> sb.append("\nStatut : en attente d'étude par un conseiller");
-                case ACCEPTEE -> sb.append("\nStatut : acceptée le ").append(date(r.getDecidedAt(), zone));
+                case ACCEPTEE -> {
+                    sb.append("\nStatut : acceptée le ").append(date(r.getDecidedAt(), zone));
+                    if (r.getDecisionReason() != null && !r.getDecisionReason().isBlank()) {
+                        sb.append("\nMotif : ").append(r.getDecisionReason().trim());
+                    }
+                }
                 case REFUSEE -> {
                     sb.append("\nStatut : refusée le ").append(date(r.getDecidedAt(), zone));
                     String reason = r.getDecisionReason();

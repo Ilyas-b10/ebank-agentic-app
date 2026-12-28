@@ -15,12 +15,16 @@ import java.util.regex.Pattern;
 final class TelegramReplies {
 
     static final String OUT_OF_SCOPE = """
-            Je gère uniquement le dépôt et le suivi de vos demandes de crédit par Telegram. Je n'ai accès à aucune \
-            autre information bancaire (clients, comptes, soldes, opérations).
+            Par Telegram, je gère uniquement vos demandes de crédit (dépôt et suivi) et vos relevés mensuels. \
+            Je n'ai accès à aucune autre information bancaire.
             Pour déposer une demande, indiquez le montant souhaité (en MAD) et la durée (en mois). \
-            Pour suivre vos demandes, envoyez /demandes.""";
+            Pour suivre vos demandes, envoyez /demandes. \
+            Pour vos relevés mensuels, envoyez /releves.""";
 
     static final String STATUS_UNAVAILABLE = "Le suivi de vos demandes est momentanément indisponible. "
+            + "Réessayez dans quelques instants ou consultez votre espace client.";
+
+    static final String STATEMENTS_UNAVAILABLE = "Vos relevés sont momentanément indisponibles. "
             + "Réessayez dans quelques instants ou consultez votre espace client.";
 
     static final String CANCELLED = "C'est noté : la demande est abandonnée, rien n'a été enregistré. "

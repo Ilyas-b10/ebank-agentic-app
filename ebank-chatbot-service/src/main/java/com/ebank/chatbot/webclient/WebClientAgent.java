@@ -52,6 +52,7 @@ public class WebClientAgent {
             - presenter ses operations, par exemple ses derniers depots ou retraits (mesOperations, apres mesComptes \
             pour connaitre l'identifiant du compte) ;
             - donner le statut de ses demandes de credit (consulterMesDemandes) ;
+            - presenter ses releves bancaires mensuels (consulterMesReleves) ; le PDF est sur la page « Mes releves » ;
             - preparer une demande de credit (preparerDemandeCredit).
 
             Demande de credit :

@@ -103,6 +103,8 @@ class CreditRequestServiceTest {
 
         assertBadRequest(() -> service.decide(id, Decision.REFUSER, null));
         assertBadRequest(() -> service.decide(id, Decision.REFUSER, "   "));
+        assertBadRequest(() -> service.decide(id, Decision.ACCEPTER, null));
+        assertBadRequest(() -> service.decide(id, Decision.ACCEPTER, "  "));
         assertBadRequest(() -> service.decide(id, null, "x"));
 
         CreditRequest refused = service.decide(id, Decision.REFUSER, "  Revenus insuffisants ");
@@ -114,20 +116,20 @@ class CreditRequestServiceTest {
     @Test
     void processedRequestCannotChangeDecision() {
         Long id = service.submit(1L, new BigDecimal("1000"), 12, Channel.TELEGRAM).getId();
-        CreditRequest accepted = service.decide(id, Decision.ACCEPTER, null);
+        CreditRequest accepted = service.decide(id, Decision.ACCEPTER, "Dossier complet");
         assertThat(accepted.getStatus()).isEqualTo(CreditStatus.ACCEPTEE);
 
         assertThatThrownBy(() -> service.decide(id, Decision.REFUSER, "Changement d'avis"))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
-        assertThatThrownBy(() -> service.decide(id, Decision.ACCEPTER, null))
+        assertThatThrownBy(() -> service.decide(id, Decision.ACCEPTER, "Dossier complet"))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }
 
     @Test
     void decideUnknownRequestIs404() {
-        assertThatThrownBy(() -> service.decide(999_999L, Decision.ACCEPTER, null))
+        assertThatThrownBy(() -> service.decide(999_999L, Decision.ACCEPTER, "Dossier complet"))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -159,7 +161,7 @@ class CreditRequestServiceTest {
         service.submit(1L, new BigDecimal("3000"), 36, Channel.TELEGRAM);
 
         clock.set(Instant.parse("2026-06-01T10:00:00Z"));            // +2 h
-        service.decide(a, Decision.ACCEPTER, null);
+        service.decide(a, Decision.ACCEPTER, "Dossier complet");
         clock.set(Instant.parse("2026-06-01T14:00:00Z"));            // +6 h
         service.decide(b, Decision.REFUSER, "Endettement");
 

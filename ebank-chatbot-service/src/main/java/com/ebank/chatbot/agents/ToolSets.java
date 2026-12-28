@@ -15,7 +15,7 @@ import java.util.Set;
  * <ul>
  *   <li>conseiller (/api/chat, role CONSEILLER) : outils de customer-service et d'ebank-service, sans les outils
  *       du depot Telegram ;</li>
- *   <li>client relie (bots) : UNIQUEMENT les outils de credit-service (depot et suivi des demandes), decores pour que chatId et messageId
+ *   <li>client relie (bots) : UNIQUEMENT les outils de credit-service (depot et suivi des demandes, releves mensuels), decores pour que chatId et messageId
  *       viennent du code du bot (ToolContext) et jamais du LLM ;</li>
  *   <li>client de l'espace web (assistant Angular, role CLIENT) : les memes outils de credit-service (identite web =
  *       jeton de l'utilisateur, injecte par le meme decorateur) et les outils locaux « comptes » (WebClientAccountTools),
@@ -29,9 +29,10 @@ public class ToolSets {
 
     private static final Logger log = LoggerFactory.getLogger(ToolSets.class);
 
-    /** Outils de credit-service reserves au client relie (a garder en phase avec CreditMcpTools). */
+    /** Outils de credit-service reserves au client relie (a garder en phase avec CreditMcpTools et StatementMcpTools). */
     static final Set<String> CLIENT_TOOL_NAMES = Set.of(
-            "preparerDemandeCredit", "confirmerDemandeCredit", "annulerDemandeCredit", "consulterMesDemandes");
+            "preparerDemandeCredit", "confirmerDemandeCredit", "annulerDemandeCredit", "consulterMesDemandes",
+            "consulterMesReleves");
 
     private final List<ToolCallback> advisorTools;
     private final List<ToolCallback> clientTools;
