@@ -1,5 +1,7 @@
 package com.ebank.credit.statements;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,7 @@ public class StatementServiceClient {
                             BigDecimal totalCredit, int operationCount) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(StatementServiceClient.class);
     static final String REGISTRATION_ID = "credit-service";
 
     private final LoadBalancerClient loadBalancer;
@@ -50,6 +53,7 @@ public class StatementServiceClient {
             OAuth2AuthorizedClient client = clientManager.authorize(OAuth2AuthorizeRequest
                     .withClientRegistrationId(REGISTRATION_ID).principal(REGISTRATION_ID).build());
             if (instance == null || client == null) {
+                log.warn("Releves indisponibles : {}", instance == null ? "statement-service absent d'Eureka" : "jeton de service absent");
                 throw unavailable(null);
             }
             Statement[] body = restClient.get()
@@ -60,6 +64,7 @@ public class StatementServiceClient {
         } catch (ResponseStatusException e) {
             throw e;
         } catch (RuntimeException e) {
+            log.warn("Releves indisponibles : {}", e.getMessage());
             throw unavailable(e);
         }
     }

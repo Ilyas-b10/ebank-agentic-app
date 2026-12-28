@@ -14,7 +14,7 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, String
 
     List<BankAccount> findByCustomerId(Long customerId);
 
-    /** Verrou en ecriture (virement client) : deux virements simultanes ne peuvent pas rendre un solde negatif. */
+    /** Verrou en ecriture (depot, retrait, virement) : des operations simultanees ne peuvent ni se perdre ni rendre un solde negatif. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from BankAccount a where a.id = :id")
     Optional<BankAccount> findForUpdate(@Param("id") String id);

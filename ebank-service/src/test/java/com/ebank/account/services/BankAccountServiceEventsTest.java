@@ -46,8 +46,8 @@ class BankAccountServiceEventsTest {
     void setUp() {
         a1 = account("A1", 7L, 1000);
         a2 = account("A2", 8L, 50);
-        when(accounts.findById("A1")).thenReturn(Optional.of(a1));
-        when(accounts.findById("A2")).thenReturn(Optional.of(a2));
+        when(accounts.findForUpdate("A1")).thenReturn(Optional.of(a1));
+        when(accounts.findForUpdate("A2")).thenReturn(Optional.of(a2));
         when(accounts.save(any(BankAccount.class))).thenAnswer(i -> i.getArgument(0));
         when(operations.save(any(AccountOperation.class))).thenAnswer(i -> {
             AccountOperation op = i.getArgument(0);

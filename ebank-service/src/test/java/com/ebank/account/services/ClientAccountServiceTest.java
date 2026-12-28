@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -59,6 +60,7 @@ class ClientAccountServiceTest {
         when(accounts.findById("C1")).thenReturn(Optional.of(current));
         when(accounts.findById("S1")).thenReturn(Optional.of(saving));
         when(accounts.findById("X9")).thenReturn(Optional.of(othersAccount));
+        when(accounts.findForUpdate(anyString())).thenAnswer(i -> accounts.findById(i.getArgument(0)));
         when(accounts.save(any(BankAccount.class))).thenAnswer(i -> i.getArgument(0));
         when(operations.save(any(AccountOperation.class))).thenAnswer(i -> {
             AccountOperation op = i.getArgument(0);
@@ -138,8 +140,8 @@ class ClientAccountServiceTest {
         assertThat(saved.get(1).getAmount()).isEqualTo(500.50);
         assertThat(saved.get(1).getDescription()).isEqualTo("Virement depuis compte courant ····C1 - Epargne mensuelle");
         verify(events, times(2)).publishEvent(any(OperationEvent.class));
-        verify(accounts).findForUpdate("C1");
-        verify(accounts).findForUpdate("S1");
+        verify(accounts, atLeastOnce()).findForUpdate("C1");
+        verify(accounts, atLeastOnce()).findForUpdate("S1");
     }
 
     @Test
