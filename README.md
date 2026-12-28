@@ -3,7 +3,7 @@
 Application bancaire en microservices : Spring Boot 3.4.5, Spring Cloud 2024.0, Spring AI 1.0.0 (MCP), Keycloak,
 Kafka (Kafka Streams) et un frontend Angular 22. Un client dépose une demande de crédit depuis le **web** ou depuis
 **Telegram**, où un agent IA appelle des outils **MCP**. Le conseiller les traite et suit l'activité des comptes
-en temps réel.
+en temps réel. Un job **Spring Batch** produit chaque mois le relevé de chaque compte.
 
 ## Sommaire
 
@@ -17,9 +17,10 @@ en temps réel.
 8. [Frontend Angular](#frontend-angular)
 9. [Espace client : comptes, virements, relevé, simulateur, assistant](#espace-client--comptes-virements-relevé-simulateur-assistant)
 10. [Dépôt et suivi par Telegram (MCP)](#dépôt-de-crédit-par-telegram-mcp)
-11. [Kafka et analytics](#kafka-et-analytics-temps-réel)
-12. [Remise à zéro des données](#remise-à-zéro-des-données)
-13. [Tests](#tests)
+11. [Relevés mensuels (Spring Batch)](#relevés-mensuels-spring-batch)
+12. [Kafka et analytics](#kafka-et-analytics-temps-réel)
+13. [Remise à zéro des données](#remise-à-zéro-des-données)
+14. [Tests](#tests)
 
 ## Prérequis
 
@@ -32,7 +33,7 @@ en temps réel.
 | Clé d'API Groq | — | LLM du chatbot (API compatible OpenAI), variable `OPENAI_API_KEY` |
 | Bot Telegram (facultatif) | — | Jeton de [@BotFather](https://t.me/BotFather), variable `TELEGRAM_BOT_TOKEN` |
 
-Ports utilisés : 4200 (Angular), 8080 (Keycloak), 8081 à 8085 (services), 8761 (Eureka), 8888 (gateway),
+Ports utilisés : 4200 (Angular), 8080 (Keycloak), 8081 à 8086 (services), 8761 (Eureka), 8888 (gateway),
 9092 (Kafka), 9999 (config).
 
 ## Architecture
@@ -57,15 +58,16 @@ flowchart TB
         BOT["<b>ebank-chatbot-service 8083</b><br/>bot Telegram : liaison et routage par le code<br/>agent client LLM + client MCP<br/>chatId injecté (ToolContext), jamais par le LLM"]
     end
 
-    KC["<b>Keycloak 8080</b> · realm ebank<br/>rôles CLIENT · CONSEILLER · SERVICE<br/>ebank-angular (PKCE)<br/>ebank-chatbot, ebank-service (client credentials)"]
+    KC["<b>Keycloak 8080</b> · realm ebank<br/>rôles CLIENT · CONSEILLER · SERVICE<br/>ebank-angular (PKCE)<br/>ebank-chatbot, ebank-service, credit-service,<br/>statement-service (client credentials)"]
 
     GW["<b>gateway-service 8888</b><br/>vérifie le JWT · routes Eureka /service/**"]
 
     subgraph SERVICES["Microservices (resource servers JWT, @PreAuthorize)"]
         direction LR
-        CR["<b>credit-service 8084</b><br/>REST /api/credits : dépôt, décision, stats<br/>serveur MCP : preparer → confirmer,<br/>annuler, consulterMesDemandes<br/>H2 : demandes, brouillons, liaisons"]
+        CR["<b>credit-service 8084</b><br/>REST /api/credits : dépôt, décision, stats<br/>serveur MCP : preparer → confirmer,<br/>annuler, consulterMesDemandes, consulterMesReleves<br/>H2 : demandes, brouillons, liaisons"]
         EB["<b>ebank-service 8082</b><br/>comptes et opérations"]
         CUS["<b>customer-service 8081</b><br/>clients"]
+        ST["<b>statement-service 8086</b><br/>Spring Batch : relevés mensuels<br/>planifié le 1er du mois · PDF<br/>H2 : relevés, historique du job"]
         AN["<b>analytics-service 8085</b><br/>Kafka Streams, fenêtres 1 min<br/>REST + SSE"]
     end
 
@@ -74,7 +76,7 @@ flowchart TB
 
     CW == "① dépôt web" ==> ANG
     CO --> ANG
-    CT == "② /lier CODE, dépôt, /demandes" ==> BOT
+    CT == "② /lier CODE, dépôt, /demandes, /releves" ==> BOT
 
     ANG -. "connexion" .-> KC
     BOT -. "client credentials" .-> KC
@@ -84,9 +86,12 @@ flowchart TB
     GW --> EB
     GW --> CUS
     GW --> AN
+    GW -- "relevés, lancement du job" --> ST
     BOT == "MCP / SSE · SERVICE + azp ebank-chatbot<br/>canal TELEGRAM" ==> CR
 
     EB -- "Feign" --> CUS
+    CR -- "consultation REST des relevés" --> ST
+    ST -- "lecture des opérations du mois" --> EB
     EB == "OperationEvent après commit" ==> K
     K ==> AN
     AN -. "SSE : tableau de bord en direct" .-> GW
@@ -97,7 +102,7 @@ flowchart TB
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef infra fill:#f1f5f9,stroke:#94a3b8,color:#334155
     class KC idp
-    class CR,EB,CUS,AN,GW svc
+    class CR,EB,CUS,AN,ST,GW svc
     class K bus
     class ANG,BOT ui
     class INF infra
@@ -126,6 +131,7 @@ Les deux parcours de dépôt aboutissent au même service et aux mêmes règles 
 | ebank-chatbot-service | 8083 | Agent IA (Spring AI, outils MCP, mémoire), bots Telegram et Discord |
 | credit-service | 8084 | Demandes de crédit (H2 fichier) : dépôt, décision, statistiques, liaison Telegram, serveur MCP |
 | analytics-service | 8085 | Kafka Streams : opérations par compte et par fenêtre de 1 minute, REST et SSE |
+| statement-service | 8086 | Spring Batch : relevés mensuels (H2 fichier), planification, consultation et PDF |
 | gateway-service | 8888 | Point d'entrée unique, CORS `http://localhost:4200`, vérifie le JWT |
 | Keycloak (docker) | 8080 | Identité OIDC : realm `ebank`, rôles CLIENT / CONSEILLER / SERVICE |
 | Kafka (docker) | 9092 | Mode KRaft, topic `ebank.operations` |
@@ -143,11 +149,14 @@ Les deux parcours de dépôt aboutissent au même service et aux mêmes règles 
 | `KEYCLOAK_ADMIN_PASSWORD` | oui (docker compose) | Mot de passe de la console d'administration Keycloak |
 | `EBANK_CHATBOT_CLIENT_SECRET` | oui (Keycloak + chatbot) | Secret du client confidentiel `ebank-chatbot` |
 | `EBANK_SERVICE_CLIENT_SECRET` | oui (Keycloak + ebank-service) | Secret du client confidentiel `ebank-service` |
+| `EBANK_STATEMENT_CLIENT_SECRET` | oui (Keycloak + statement-service) | Secret du client confidentiel `statement-service` |
+| `EBANK_CREDIT_CLIENT_SECRET` | oui (Keycloak + credit-service) | Secret du client confidentiel `credit-service` (consultation des relevés) |
 | `KEYCLOAK_ISSUER_URI` | non | Par défaut `http://localhost:8080/realms/ebank` |
 | `KAFKA_BOOTSTRAP_SERVERS` | non | Par défaut `localhost:9092` (ebank-service, analytics-service) |
 
 Copier `.env.example` en `.env` (non versionné) et choisir des valeurs : `docker compose` le lit automatiquement,
-et les services Spring lisent les mêmes variables dans l'environnement du shell qui les lance.
+et les services Spring lisent les mêmes variables dans l'environnement du shell qui les lance. credit-service et
+statement-service lisent aussi directement le fichier `.env` de la racine.
 
 Aucun secret n'est stocké dans le dépôt. `TELEGRAM_BOT_ENABLED` / `DISCORD_BOT_ENABLED` ne sont plus utilisées.
 
@@ -160,6 +169,8 @@ $env:DISCORD_BOT_TOKEN = "MTI..."           # optionnel
 # mêmes valeurs que dans .env
 $env:EBANK_CHATBOT_CLIENT_SECRET = "..."
 $env:EBANK_SERVICE_CLIENT_SECRET = "..."
+$env:EBANK_STATEMENT_CLIENT_SECRET = "..."
+$env:EBANK_CREDIT_CLIENT_SECRET = "..."
 ```
 
 ### 2. Infrastructure Docker
@@ -168,6 +179,9 @@ $env:EBANK_SERVICE_CLIENT_SECRET = "..."
 docker compose up -d          # Keycloak (realm ebank importé au premier démarrage) et Kafka
 docker compose ps             # attendre ebank-kafka "healthy" et http://localhost:8080/realms/ebank
 ```
+
+Si Keycloak tournait déjà avec une version antérieure du projet, les clients `statement-service` et `credit-service`
+manquent dans son realm : voir [Remise à zéro, Keycloak](#keycloak).
 
 ### 3. Build
 
@@ -188,11 +202,12 @@ d'environnement ci-dessus.
 4. `ebank-service`
 5. `credit-service`
 6. `ebank-chatbot-service`, après 3, 4 et 5 : son client MCP se connecte à leurs serveurs au démarrage, et le log
-   doit indiquer « Outils MCP : … 4 pour le client relie ». Keycloak doit être prêt, car le chatbot obtient son jeton
+   doit indiquer « Outils MCP : … 5 pour le client relie ». Keycloak doit être prêt, car le chatbot obtient son jeton
    *client credentials* au démarrage.
 7. `gateway-service`
 8. `analytics-service`, après Kafka : il crée le topic `ebank.operations` s'il n'existe pas.
-9. Frontend : `cd ebank-frontend && npx ng serve`, puis http://localhost:4200
+9. `statement-service`, après `ebank-service` (il y lit les opérations).
+10. Frontend : `cd ebank-frontend && npx ng serve`, puis http://localhost:4200
 
 ## Comptes de démo
 
@@ -241,7 +256,7 @@ Dans **Mes demandes**, après actualisation, les deux demandes apparaissent, ave
    crédit » compte les deux canaux ensemble. Note le nombre « En attente ».
 2. Ouvre **Crédits**. Les deux demandes de Mohamed sont visibles ; filtre sur **Canal : Telegram** si besoin.
 3. Sur la demande Telegram, clique sur **Refuser**, saisis un motif obligatoire (par exemple « Taux d'endettement
-   trop élevé ») et valide. Tu peux aussi cliquer sur **Accepter** (motif facultatif). Une seconde décision est
+   trop élevé ») et valide. Tu peux aussi cliquer sur **Accepter** : un motif est demandé dans les deux cas. Une seconde décision est
    impossible : le serveur renvoie 409.
 4. Reviens au **Tableau de bord** : « En attente » baisse de 1 et « Refusées » (ou « Acceptées ») augmente de 1.
 5. Côté client, **Mes demandes** (après actualisation) affiche le nouveau statut et le motif. Sur Telegram,
@@ -316,7 +331,7 @@ curl -s http://localhost:8888/credit-service/api/credits/me -H "Authorization: B
 
 1. Sur Telegram (compte relié), envoie `/demandes`, `Où en est ma demande ?` ou `Mes demandes`.
 2. Le bot répond par un texte fixe produit par credit-service : pour chacune de **tes** demandes, la référence, le
-   montant, la durée, la date et le canal de dépôt, le statut, et le motif si elle a été refusée.
+   montant, la durée, la date et le canal de dépôt, le statut, et le motif de la décision.
 3. Les demandes d'un autre client n'apparaissent jamais. Un chat non relié reçoit seulement l'invitation à se lier.
 
 **Bonus temps réel (phase 5)**
@@ -326,6 +341,20 @@ curl -s http://localhost:8888/credit-service/api/credits/me -H "Authorization: B
    sur le compte <id> », ou en curl (`POST /ebank-service/api/accounts/credit` avec `{"accountId":"…","amount":500}`).
 3. Sans recharger la page, les indicateurs, le graphique, le bandeau « dernière opération » et les soldes se
    mettent à jour.
+
+### Scénario 6 : les relevés mensuels (Spring Batch), et une relance sans doublon
+
+1. En `conseiller1`, ouvre **Comptes**, puis **Relevés mensuels**. Le mois précédent est proposé : clique sur
+   **Générer les relevés**. Le résultat affiche « 7 relevés créés » : les 8 comptes de démo, moins un compte sans
+   opération ce mois-là.
+2. En `client1`, ouvre **Comptes**, puis **Mes relevés**. Ouvre un relevé et vérifie que solde d'ouverture + crédits −
+   débits = solde de clôture, puis clique sur **Télécharger le PDF**.
+3. Reviens en conseiller et relance **le même mois** : « 0 relevé créé, 7 relevés existaient déjà ». La liste du client
+   n'a pas changé.
+4. Sur Telegram (compte relié), envoie `/releves`.
+
+**Preuve curl** : `bash scripts/demo-curl.sh 6` (11 contrôles : droits, montants, PDF, relance, outil MCP). Un autre mois
+se choisit avec `bash scripts/demo-curl.sh 6 AAAA-MM` ; les données de démo couvrent les trois mois précédents.
 
 ## Sécurité (Keycloak, OAuth2 / JWT)
 
@@ -340,6 +369,8 @@ Clients Keycloak :
 | `ebank-demo-cli` | public, password grant | **Démo uniquement** : obtenir un jeton en curl |
 | `ebank-chatbot` | confidentiel, client credentials (rôle SERVICE) | Appels MCP du chatbot |
 | `ebank-service` | confidentiel, client credentials (rôle SERVICE) | Feign ebank-service → customer-service hors requête utilisateur |
+| `statement-service` | confidentiel, client credentials (rôle SERVICE) | Lecture des opérations du mois dans ebank-service par le job |
+| `credit-service` | confidentiel, client credentials (rôle SERVICE) | Consultation des relevés d'un client par l'outil MCP |
 
 - **Liaison compte ↔ client** : champ `keycloakUsername` de `Customer` (customer-service). credit-service retrouve le
   client du jeton via `GET /api/customers/me`, appelé avec le jeton de l'utilisateur. L'identité ne vient jamais du corps
@@ -384,11 +415,17 @@ Clients Keycloak :
 | `GET /credit-service/api/telegram/drafts/{chatId}` | Chatbot uniquement : brouillon en attente de confirmation (montant, durée, message d'origine) |
 | `GET /credit-service/api/credits/{id}` | CLIENT (ses demandes uniquement, sinon 403) ou CONSEILLER |
 | `GET /credit-service/api/credits?status=&channel=&clientId=&from=&to=` | CONSEILLER : toutes les demandes, filtrables |
-| `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"}` ou `{"decision":"REFUSER","reason":"..."}` (409 si déjà traitée) |
+| `PUT /credit-service/api/credits/{id}/decision` | CONSEILLER : `{"decision":"ACCEPTER"\|"REFUSER","reason":"..."}` (400 sans motif, 409 si déjà traitée) |
 | `GET /credit-service/api/credits/stats?from=&to=` | CONSEILLER : en attente, acceptées, refusées, délai moyen dépôt → décision |
 | `GET /analytics-service/api/analytics/summary?from=&to=` | CONSEILLER : opérations, débits, crédits, détail par type, série temporelle, comptes actifs (défaut 24 h, 7 jours max) |
 | `GET /analytics-service/api/analytics/accounts/{accountId}?from=&to=` | CONSEILLER : fenêtres de 1 minute d'un compte (nombre, débits, crédits) |
 | `GET /analytics-service/api/analytics/stream` | CONSEILLER : SSE, un événement `operation` par opération prise en compte |
+| `GET /statement-service/api/statements/me` | CLIENT : ses relevés mensuels, du plus récent au plus ancien |
+| `GET /statement-service/api/statements/me/{id}` | CLIENT : un de ses relevés avec ses opérations (404 si le relevé n'est pas à lui) |
+| `GET /statement-service/api/statements/me/{id}/pdf` | CLIENT : le même relevé en PDF |
+| `POST /statement-service/api/statements/runs?month=AAAA-MM` | CONSEILLER : lance le job pour un mois terminé (400 mois en cours ou futur, 409 job déjà en cours) |
+| `GET /statement-service/api/statements/runs` | CONSEILLER : dernières exécutions du job |
+| `GET /statement-service/api/statements/customers/{customerId}` | credit-service uniquement : relevés d'un client, pour l'outil MCP |
 
 ## Frontend Angular
 
@@ -412,11 +449,13 @@ Demandes de crédit :
 | CLIENT | `/mon-espace` | Profil et résumé de ses demandes par statut |
 | CLIENT | `/mes-comptes` | Solde total, ses comptes, historique filtrable (dépôts / retraits) et relevé CSV par dates |
 | CLIENT | `/mes-comptes/virement` | Virement entre ses comptes : saisie, récapitulatif à confirmer, nouveaux soldes |
+| CLIENT | `/mes-comptes/releves` | Ses relevés mensuels : soldes, totaux, opérations et téléchargement PDF |
 | CLIENT | `/simulateur` | Simulateur de crédit (mensualité, coût total) ; « Déposer cette demande » pré-remplit le dépôt |
 | CLIENT | `/assistant` | Assistant IA de l'espace client : comptes, opérations, demandes, dépôt avec boutons Confirmer / Annuler |
 | CLIENT | `/mes-demandes` | Ses demandes (web et Telegram) : référence, montant, durée, canal, statut, motif de décision |
 | CLIENT | `/mes-demandes/nouvelle` | Dépôt en 3 étapes : saisie (bornes lues sur le serveur), récapitulatif à confirmer, référence. Rien n'est envoyé avant la confirmation |
-| CONSEILLER | `/credits` | Toutes les demandes, filtres statut / canal / client / période ; accepter (motif facultatif) ou refuser (motif obligatoire). 409 géré si un autre conseiller a déjà décidé |
+| CONSEILLER | `/credits` | Toutes les demandes, filtres statut / canal / client / période ; accepter ou refuser, toujours avec un motif. 409 géré si un autre conseiller a déjà décidé |
+| CONSEILLER | `/accounts/releves` | Relevés mensuels : lancement du job pour un mois terminé, résultat (créés / déjà existants) et historique |
 | CONSEILLER | `/` | Section « Demandes de crédit » : en attente, acceptées, refusées, délai moyen, avec filtre de période (7 j, 30 j, année, tout, personnalisée). Les deux canaux sont comptés ensemble |
 
 ## Espace client : comptes, virements, relevé, simulateur, assistant
@@ -508,6 +547,28 @@ statut, date et motif d'une décision) grâce à l'outil MCP `consulterMesDemand
     passer par le LLM ;
   - une autre formulation : le LLM appelle l'outil, puis le code remplace sa réponse par le texte de l'outil.
 
+## Relevés mensuels (Spring Batch)
+
+statement-service produit **un relevé par compte et par mois**, pour chaque compte ayant au moins une opération dans le
+mois : opérations, soldes d'ouverture et de clôture, totaux des débits et des crédits. Il a sa propre base
+(`data/statement-db`).
+
+| Étape | Classe | Rôle |
+|---|---|---|
+| ItemReader | `ActivityItemReader` | Lit page par page, dans ebank-service (`GET /api/monthly-activity`, rôle SERVICE), les comptes actifs et leurs opérations pour le paramètre `month` |
+| ItemProcessor | `StatementItemProcessor` | Calcule les totaux et les soldes |
+| ItemWriter | `StatementItemWriter` | Enregistre les relevés, sans doublon |
+
+- **Unicité** : une contrainte en base porte sur (compte, mois). Une relance laisse les relevés existants intacts et
+  les compte comme « déjà existants ». Un relevé émis est définitif.
+- **Lancement** : automatique le 1er de chaque mois à 2 h (`statement.schedule.cron`, fuseau `statement.zone`) pour
+  le mois précédent, ou par le conseiller pour un mois terminé. Un seul job tourne à la fois.
+- **Telegram** : `/releves`, « mes relevés », ou une phrase avec un mois (« mon relevé de novembre »). L'outil MCP
+  `consulterMesReleves` de credit-service interroge statement-service en REST ; le client vient de la liaison du chat, et
+  le texte est envoyé tel quel.
+- **Données de démo** : ebank-service crée des opérations fictives sur les trois mois précédents, avec des numéros de
+  compte stables d'un démarrage à l'autre, pour que les relevés enregistrés restent rattachés aux mêmes comptes.
+
 ## Kafka et analytics (temps réel)
 
 1. Après chaque dépôt, retrait ou virement **validé** (après le commit de la transaction), ebank-service publie un
@@ -559,6 +620,18 @@ sur les deux canaux (une acceptée, une refusée, deux en attente), et la numér
 
 Les autres services n'ont pas à être redémarrés.
 
+### Relevés mensuels (statement-service)
+
+Pour rejouer la première génération : arrêter statement-service, supprimer sa base, puis le redémarrer.
+
+```bash
+rm -f data/statement-db.* statement-service/data/statement-db.*
+```
+
+```powershell
+Remove-Item data\statement-db.*, statement-service\data\statement-db.* -ErrorAction SilentlyContinue
+```
+
 ### Comptes et clients (ebank-service, customer-service)
 
 Leurs bases H2 sont **en mémoire**. Il suffit de redémarrer le service pour retrouver les données de démo : 4 clients,
@@ -580,14 +653,15 @@ efface aussi toutes les liaisons.
 ### Keycloak
 
 Le realm n'est importé que s'il n'existe pas encore. Pour repartir du fichier versionné :
-`docker compose rm -sf keycloak`, puis `docker compose up -d keycloak`.
+`docker compose rm -sf keycloak`, puis `docker compose up -d keycloak`. Les comptes ajoutés à la main dans la console sont
+alors perdus.
 
 ## Tests
 
 ```bash
 mvn test                                   # tous les modules : unitaires, sécurité (401/403), intégration
 cd ebank-frontend && npx ng build          # compilation du frontend
-bash scripts/demo-curl.sh                  # scénarios 3 et 4 contre les services démarrés
+bash scripts/demo-curl.sh                  # scénarios 3, 4 et 6 contre les services démarrés
 ```
 
 Points couverts par les tests automatiques :
@@ -597,6 +671,7 @@ Points couverts par les tests automatiques :
 - brouillon et confirmation depuis un message ultérieur ;
 - routage du bot, décidé par le code ;
 - suivi des demandes, limité au client relié ;
+- job des relevés : montants, relance sans doublon, reprise après une panne, mois sans opération, PDF ;
 - publication Kafka après commit (broker embarqué) ;
 - topologie Kafka Streams (TopologyTestDriver) ;
 - chaîne Kafka → analytics → REST et SSE (broker embarqué) ;
