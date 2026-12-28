@@ -15,6 +15,8 @@ services:
       # Secrets des clients confidentiels, injectes dans le realm importe (placeholders ${...})
       EBANK_CHATBOT_CLIENT_SECRET: ${EBANK_CHATBOT_CLIENT_SECRET:?Definir EBANK_CHATBOT_CLIENT_SECRET (voir .env.example)}
       EBANK_SERVICE_CLIENT_SECRET: ${EBANK_SERVICE_CLIENT_SECRET:?Definir EBANK_SERVICE_CLIENT_SECRET (voir .env.example)}
+      EBANK_STATEMENT_CLIENT_SECRET: ${EBANK_STATEMENT_CLIENT_SECRET:?Definir EBANK_STATEMENT_CLIENT_SECRET (voir .env.example)}
+      EBANK_CREDIT_CLIENT_SECRET: ${EBANK_CREDIT_CLIENT_SECRET:?Definir EBANK_CREDIT_CLIENT_SECRET (voir .env.example)}
     ports:
       - "8080:8080"
     volumes:

@@ -1,0 +1,76 @@
+<div class="eb-page">
+  <header class="eb-page-header">
+    <div>
+      <h1 class="eb-h1">Relevés mensuels</h1>
+      <p class="eb-muted m-0" style="margin-top: 4px">Générés automatiquement le 1er de chaque mois. Vous pouvez aussi lancer un mois terminé.</p>
+    </div>
+    <a routerLink="/accounts" class="eb-btn eb-btn-secondary"><eb-icon name="wallet" [stroke]="2" />Comptes</a>
+  </header>
+
+  <section class="eb-panel eb-panel-pad eb-stack" aria-label="Lancer la génération">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+      <label class="eb-stack-sm" style="gap: 8px">
+        <span class="eb-label">Mois</span>
+        <input class="eb-field" type="month" style="width: 220px" [max]="maxMonth" [value]="month()" [disabled]="running()"
+               (input)="month.set($any($event.target).value)" />
+      </label>
+      <button type="button" class="eb-btn eb-btn-primary" (click)="launch()" [disabled]="running() || !month()" data-testid="launch">
+        @if (running()) { <span class="eb-spinner" aria-hidden="true"></span>Génération… } @else { Générer les relevés }
+      </button>
+    </div>
+    @if (result(); as r) {
+      <p class="eb-alert eb-alert-success m-0" role="status" data-testid="run-result">
+        <span><strong>{{ label(r.month) }}</strong> : {{ resultText(r) }}</span>
+      </p>
+    }
+    @if (error()) {
+      <p class="eb-alert eb-alert-danger m-0" role="alert">{{ error() }}</p>
+    }
+  </section>
+
+  <section class="eb-stack" aria-labelledby="h-runs">
+    <h2 id="h-runs" class="eb-h2">Dernières exécutions</h2>
+    <div class="eb-panel eb-panel-clip">
+      @switch (history().status) {
+        @case ('LOADING') { <div style="padding: 16px"><span class="eb-skeleton" style="height: 120px"></span></div> }
+        @case ('ERROR') {
+          <eb-state-message [kind]="history().unavailable ? 'unavailable' : 'error'" title="Historique indisponible"
+                            [text]="history().errorMessage" actionLabel="Réessayer" (action)="retry()" />
+        }
+        @case ('LOADED') {
+          @if (history().data!.length) {
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col" class="ps-4">Mois</th><th scope="col">Lancée le</th><th scope="col">Origine</th>
+                    <th scope="col" class="text-end">Créés</th><th scope="col" class="text-end">Déjà existants</th>
+                    <th scope="col" class="pe-4">Résultat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of history().data!; track r.id) {
+                    <tr data-testid="run-row">
+                      <td class="ps-4 eb-strong">{{ label(r.month) }}</td>
+                      <td>{{ date(r.startedAt) }}</td>
+                      <td>{{ r.trigger === 'PLANIFICATION' ? 'Automatique' : 'Conseiller' }}</td>
+                      <td class="text-end">{{ r.created }}</td>
+                      <td class="text-end">{{ r.existing }}</td>
+                      <td class="pe-4">
+                        <span class="eb-badge" [class.eb-badge-success]="r.status === 'COMPLETED'" [class.eb-badge-danger]="r.status === 'FAILED'">
+                          {{ r.status === 'COMPLETED' ? 'Terminée' : r.status === 'FAILED' ? 'Échouée' : 'En cours' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <eb-state-message title="Aucune exécution pour le moment" />
+          }
+        }
+      }
+    </div>
+  </section>
+</div>

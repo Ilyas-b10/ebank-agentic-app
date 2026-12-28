@@ -1,0 +1,243 @@
+/* =====================================================================
+   Coque de l'application : barre latérale (ordinateur) et barre
+   d'onglets en bas (mobile), comme dans la maquette.
+   ===================================================================== */
+@use 'tokens' as t;
+
+body {
+  background: var(--eb-bg);
+}
+
+.eb-shell {
+  min-height: 100vh;
+  display: flex;
+}
+
+.eb-sidebar {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: var(--eb-sidebar);
+  height: 100vh;
+  box-sizing: border-box;
+  padding: var(--eb-space-6) var(--eb-space-4);
+  background: var(--eb-surface);
+  border-right: 1px solid var(--eb-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-6);
+  overflow-y: auto;
+}
+
+.eb-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-3);
+  padding: 0 var(--eb-space-3);
+  color: var(--eb-night);
+  text-decoration: none;
+  font-family: var(--eb-font-display);
+  font-weight: 700;
+  font-size: var(--eb-text-lg);
+  letter-spacing: -0.02em;
+
+  &:hover {
+    color: var(--eb-night);
+  }
+}
+
+.eb-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eb-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eb-nav-link {
+  min-height: var(--eb-target);
+  box-sizing: border-box;
+  padding: var(--eb-space-3);
+  border-radius: var(--eb-radius);
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-3);
+  color: var(--eb-ink-2);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--eb-fast) ease,
+    color var(--eb-fast) ease;
+
+  &:hover {
+    background: var(--eb-hover);
+    color: var(--eb-night);
+  }
+
+  &.is-active,
+  &.is-active:hover {
+    background: var(--eb-blue-soft);
+    color: var(--eb-blue-hover);
+    font-weight: 600;
+  }
+}
+
+.eb-user {
+  margin-top: auto;
+  padding: 0 var(--eb-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--eb-space-3);
+  line-height: 1.4;
+}
+
+.eb-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--eb-night);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: var(--eb-text-sm);
+}
+
+.eb-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--eb-blue);
+  font: inherit;
+  font-size: var(--eb-text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--eb-blue-hover);
+  }
+}
+
+.eb-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--eb-space-6);
+}
+
+.eb-main-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+// En-tête compact affiché au-dessus du contenu sur mobile
+.eb-topbar {
+  display: none;
+}
+
+.eb-tabbar {
+  display: none;
+}
+
+@media (max-width: t.$eb-breakpoint-desktop - 0.02px) {
+  .eb-shell {
+    display: block;
+  }
+
+  .eb-sidebar {
+    display: none;
+  }
+
+  .eb-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--eb-space-3);
+    padding: calc(var(--eb-space-3) + env(safe-area-inset-top)) var(--eb-space-4) var(--eb-space-3);
+    background: var(--eb-surface);
+    border-bottom: 1px solid var(--eb-line);
+  }
+
+  .eb-main {
+    padding: var(--eb-space-5) var(--eb-space-4) calc(var(--eb-tabbar) + var(--eb-space-5) + env(safe-area-inset-bottom));
+  }
+
+  .eb-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1040;
+    box-sizing: border-box;
+    padding: var(--eb-space-1) var(--eb-space-1) env(safe-area-inset-bottom);
+    background: var(--eb-surface);
+    border-top: 1px solid var(--eb-line);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .eb-tab {
+    min-height: 56px;
+    border-radius: var(--eb-radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--eb-space-1);
+    color: var(--eb-ink-3);
+    font-size: var(--eb-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+
+    &:active {
+      background: var(--eb-hover);
+    }
+
+    &.is-active {
+      color: var(--eb-blue-hover);
+      font-weight: 600;
+    }
+  }
+}
+
+// Barre de chargement globale (requêtes en cours)
+.eb-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2000;
+  overflow: hidden;
+  background: var(--eb-blue-soft);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: var(--eb-blue);
+    animation: eb-loading 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes eb-loading {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-loading-bar::after {
+    animation: none;
+    width: 100%;
+  }
+}

@@ -35,15 +35,19 @@ public class ClientMessagingAgent {
     public static final String OUT_OF_SCOPE_MARKER = "HORS_PERIMETRE";
 
     static final String STATUS_TOOL = "consulterMesDemandes";
+    static final String STATEMENTS_TOOL = "consulterMesReleves";
 
     static final String SYSTEM_PROMPT = """
             Tu es l'assistant EBank d'un client identifie : son compte Telegram est relie a son espace client.
-            Ta mission : l'aider a deposer une demande de credit et a suivre ses demandes.
+            Ta mission : l'aider a deposer une demande de credit, a suivre ses demandes et a consulter ses releves mensuels.
 
             Suivi : si le client demande ou en sont ses demandes, leur statut ou une reponse, appelle consulterMesDemandes. \
             Le systeme envoie lui-meme le resultat au client : reponds seulement « OK ».
 
-            Hors perimetre : pour TOUTE demande qui ne vise ni a deposer ni a suivre une demande de credit (liste de clients, \
+            Releves : si le client demande un releve bancaire ou mensuel, appelle consulterMesReleves (mois au format \
+            AAAA-MM s'il en precise un). Le systeme envoie lui-meme le resultat : reponds seulement « OK ».
+
+            Hors perimetre : pour TOUTE demande qui ne vise ni une demande de credit ni un releve mensuel (liste de clients, \
             comptes, soldes, operations, virements, questions generales...), reponds exactement et uniquement : \
             HORS_PERIMETRE
 
@@ -115,6 +119,16 @@ public class ClientMessagingAgent {
         return toolResults.take(chatId, STATUS_TOOL).map(ClientMessagingAgent::toolText);
     }
 
+    /** Appel direct, par le code, de l'outil MCP consulterMesReleves (texte fixe produit par credit-service). */
+    public String monthlyStatements(long chatId, long messageId) {
+        return callClientTool(STATEMENTS_TOOL, chatId, messageId);
+    }
+
+    /** Texte de consulterMesReleves si le LLM l'a appele pendant le dernier reply() de ce chat. */
+    public Optional<String> statementsCalledByTheLlm(long chatId) {
+        return toolResults.take(chatId, STATEMENTS_TOOL).map(ClientMessagingAgent::toolText);
+    }
+
     /** Appel direct, par le code, de l'outil MCP annulerDemandeCredit. */
     public String cancelDraft(long chatId, long messageId) {
         return callClientTool("annulerDemandeCredit", chatId, messageId);
@@ -160,7 +174,7 @@ public class ClientMessagingAgent {
      * Texte d'un resultat d'outil MCP. Le client MCP renvoie la liste des contenus en JSON
      * ([{"type":"text","text":"\"...\""}]) et le texte de l'outil y est lui-meme une chaine JSON.
      */
-    static String toolText(String raw) {
+    public static String toolText(String raw) {
         try {
             JsonNode node = JSON.readTree(raw);
             StringBuilder sb = new StringBuilder();

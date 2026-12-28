@@ -64,6 +64,11 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
+        <!-- Client OAuth2 : jeton client credentials pour consulter statement-service -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
         <!-- Serveur MCP (outils du depot Telegram, appeles par le chatbot) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

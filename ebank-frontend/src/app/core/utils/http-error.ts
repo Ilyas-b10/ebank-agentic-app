@@ -31,3 +31,8 @@ export function toErrorMessage(error: unknown): string {
   }
   return error instanceof Error ? error.message : 'Une erreur inattendue est survenue.';
 }
+
+/** Service injoignable ou momentanement indisponible (etat « service indisponible » de la maquette). */
+export function isServiceUnavailable(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
+}

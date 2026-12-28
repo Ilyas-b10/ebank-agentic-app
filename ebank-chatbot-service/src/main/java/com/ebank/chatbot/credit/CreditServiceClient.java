@@ -95,6 +95,29 @@ public class CreditServiceClient {
         }
     }
 
+    /**
+     * Brouillon web en attente du client connecte a Angular : appel AVEC LE JETON DE L'UTILISATEUR
+     * (GET /api/credits/drafts/me, role CLIENT), credit-service resout le client a partir de ce jeton.
+     */
+    public java.util.Optional<PendingDraft> webPendingDraft(String userToken) {
+        try {
+            JsonNode body = restClient.get()
+                    .uri(uri("/api/credits/drafts/me"))
+                    .headers(h -> h.setBearerAuth(userToken))
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (body == null || !body.path("pending").asBoolean(false)) {
+                return java.util.Optional.empty();
+            }
+            return java.util.Optional.of(new PendingDraft(body.path("amount").decimalValue(),
+                    body.path("durationMonths").asInt(), body.path("sourceMessageId").asLong()));
+        } catch (CreditServiceUnavailableException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CreditServiceUnavailableException("Brouillon web indisponible", e);
+        }
+    }
+
     /** /lier CODE : relie le chat au client proprietaire du code. */
     public LinkOutcome link(long chatId, String code) {
         try {

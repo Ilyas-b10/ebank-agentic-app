@@ -1,0 +1,164 @@
+<div class="eb-page eb-has-primary-action">
+  <header class="eb-page-header">
+    <div>
+      <h1 class="eb-h1">Simuler un crédit</h1>
+      @if (shown(); as sh) {
+        <p>Taux indicatif de {{ sh.current.annualRate.toLocaleString('fr-FR') }} % par an, mensualités constantes.</p>
+      } @else {
+        <p>Mensualités constantes, taux indicatif fixé par EBank.</p>
+      }
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a routerLink="/mes-demandes" class="eb-btn eb-btn-quiet eb-btn-sm">Mes demandes</a>
+      <div class="eb-primary-action">
+        <button type="button" class="eb-btn eb-btn-primary" (click)="ask()" [disabled]="!shown() || stale()"
+                data-testid="simulation-to-request">Demander ce crédit</button>
+      </div>
+    </div>
+  </header>
+
+  @switch (rulesState().status) {
+    @case ('LOADING') {
+      <div class="sim-grid" aria-busy="true" aria-label="Chargement du simulateur">
+        <span class="eb-skeleton" style="height: 360px; border-radius: 16px"></span>
+        <span class="eb-skeleton" style="height: 360px; border-radius: 16px"></span>
+      </div>
+    }
+    @case ('ERROR') {
+      <div class="eb-panel">
+        <eb-state-message [kind]="rulesState().unavailable ? 'unavailable' : 'error'"
+                          [title]="rulesState().unavailable ? 'Service momentanément indisponible' : 'Impossible de charger les règles de crédit'"
+                          [text]="rulesState().errorMessage" actionLabel="Réessayer" (action)="retryRules()" />
+      </div>
+    }
+    @case ('LOADED') {
+      @let rules = rulesState().data!;
+      <div class="sim-grid">
+        <section class="eb-panel eb-panel-pad sim-form" aria-label="Votre projet">
+          <div class="eb-stack-sm">
+            <div class="sim-field-head">
+              <label for="sim-amount" class="eb-label">Montant</label>
+              <span class="sim-input">
+                <input id="sim-amount" class="eb-field" type="text" inputmode="decimal" autocomplete="off"
+                       [value]="amountText()" (input)="amountText.set($any($event.target).value)"
+                       [attr.aria-invalid]="!!amountError()" aria-describedby="sim-amount-err" />
+                <span class="eb-muted">MAD</span>
+              </span>
+            </div>
+            <p id="sim-amount-err" class="eb-error-text sim-err" role="alert">{{ amountError() }}</p>
+            <input type="range" class="sim-range" min="0" max="1000" step="1" aria-label="Montant du crédit"
+                   [attr.aria-valuetext]="amount() !== null ? money(amount()!, 0) + ' MAD' : null"
+                   [value]="amountPosition()" [style.--fill]="amountPosition() / 1000"
+                   (input)="slideAmount(+$any($event.target).value)" />
+            <div class="sim-bounds"><span>{{ money(amountMin, 0) }} MAD</span><span>{{ money(rules.amountMax, 0) }} MAD</span></div>
+          </div>
+
+          <div class="eb-stack-sm">
+            <div class="sim-field-head">
+              <label for="sim-duration" class="eb-label">Durée</label>
+              <span class="sim-input">
+                <input id="sim-duration" class="eb-field" type="text" inputmode="numeric" autocomplete="off"
+                       [value]="durationText()" (input)="durationText.set($any($event.target).value)"
+                       [attr.aria-invalid]="!!durationError()" aria-describedby="sim-duration-err" />
+                <span class="eb-muted">mois</span>
+              </span>
+            </div>
+            <p id="sim-duration-err" class="eb-error-text sim-err" role="alert">{{ durationError() }}</p>
+            <div class="eb-chips sim-quick" role="group" aria-label="Durées rapides">
+              @for (m of quickDurations(); track m) {
+                <button type="button" class="eb-chip" [attr.aria-pressed]="duration() === m" (click)="setDuration(m)">{{ words(m) }}</button>
+              }
+            </div>
+            <input type="range" class="sim-range" [min]="rules.durationMin" [max]="rules.durationMax" step="1"
+                   aria-label="Durée du crédit en mois" [attr.aria-valuetext]="duration() !== null ? words(duration()!) : null"
+                   [value]="duration() ?? rules.durationMin" [style.--fill]="durationFill()"
+                   (input)="setDuration(+$any($event.target).value)" />
+            <div class="sim-bounds"><span>{{ words(rules.durationMin) }}</span><span>{{ words(rules.durationMax) }}</span></div>
+          </div>
+        </section>
+
+        <section class="sim-result" aria-label="Résultat">
+          @if (shown(); as sh) {
+            <div class="sim-monthly" aria-live="polite" [class.is-stale]="stale()">
+              <div class="sim-soft">Vous remboursez chaque mois</div>
+              <div class="eb-amount-xxl" data-testid="monthly-payment">{{ money(sh.current.monthlyPayment) }}</div>
+              <div class="sim-soft">MAD par mois, pendant {{ words(sh.current.durationMonths) }}</div>
+            </div>
+            @if (hasError()) {
+              <p class="sim-note" role="status">
+                Résultat pour {{ money(sh.current.amount, 0) }} MAD sur {{ words(sh.current.durationMonths) }}. Corrigez la saisie pour le mettre à jour.
+              </p>
+            }
+            @if (simulation().status === 'ERROR') {
+              <p class="sim-note" role="alert">Le calcul n’a pas pu être mis à jour : {{ simulation().errorMessage }}</p>
+            }
+            <dl class="sim-costs" [class.is-stale]="stale()">
+              <dt><span class="sim-swatch" aria-hidden="true"></span>Coût du crédit (intérêts)</dt>
+              <dd data-testid="total-cost">{{ money(sh.current.totalCost) }} MAD</dd>
+              <dt style="padding-left: 20px">Total remboursé</dt>
+              <dd>{{ money(sh.current.totalRepaid) }} MAD</dd>
+            </dl>
+            <p class="sim-soft sim-share" [class.is-stale]="stale()">
+              Les intérêts représentent <strong>{{ interestShare() }}</strong> du montant emprunté.
+            </p>
+          } @else if (simulation().status === 'ERROR') {
+            <div class="sim-monthly" role="alert">
+              <div class="eb-strong">Le calcul n’a pas pu être fait</div>
+              <div class="sim-soft">{{ simulation().errorMessage }}</div>
+            </div>
+          } @else if (hasError()) {
+            <p class="sim-note" role="status">Corrigez la saisie pour voir votre mensualité.</p>
+          } @else {
+            <div class="sim-monthly" aria-busy="true">
+              <div class="sim-soft">Calcul de votre mensualité…</div>
+              <span class="eb-skeleton sim-skeleton"></span>
+            </div>
+          }
+        </section>
+      </div>
+
+      @if (shown(); as sh) {
+        <section class="eb-stack" aria-labelledby="h-cmp">
+          <h2 id="h-cmp" class="eb-h2">Comparer avec une autre durée</h2>
+          <div class="sim-cmp" [class.is-stale]="stale()">
+            @if (sh.shorter; as alt) {
+              <button type="button" class="sim-cmp-cell sim-cmp-btn" (click)="setDuration(alt.durationMonths)"
+                      [attr.aria-label]="'Choisir ' + words(alt.durationMonths) + ' : ' + money(alt.monthlyPayment) + ' MAD par mois, ' + money(alt.totalCost) + ' MAD d’intérêts'">
+                <span class="eb-small eb-muted">Plus courte</span>
+                <span class="eb-h2">{{ words(alt.durationMonths) }}</span>
+                <span class="eb-strong">{{ money(alt.monthlyPayment) }} MAD par mois</span>
+                <span class="eb-small sim-ink">{{ signed(alt.monthlyPayment - sh.current.monthlyPayment) }} par mois</span>
+                <span class="eb-small sim-ink">{{ signed(alt.totalCost - sh.current.totalCost) }} d’intérêts</span>
+                <span class="eb-small eb-strong sim-pick eb-desktop-only">Choisir cette durée</span>
+              </button>
+            } @else {
+              <div class="sim-cmp-cell eb-muted">Vous êtes déjà à la durée minimum.</div>
+            }
+            <div class="sim-cmp-cell sim-cmp-current">
+              <span class="eb-small eb-strong" style="color: var(--eb-blue-hover)">Votre choix</span>
+              <span class="eb-h2">{{ words(sh.current.durationMonths) }}</span>
+              <span class="eb-strong">{{ money(sh.current.monthlyPayment) }} MAD par mois</span>
+              <span class="eb-small sim-ink">{{ money(sh.current.totalCost) }} MAD d’intérêts</span>
+            </div>
+            @if (sh.longer; as alt) {
+              <button type="button" class="sim-cmp-cell sim-cmp-btn" (click)="setDuration(alt.durationMonths)"
+                      [attr.aria-label]="'Choisir ' + words(alt.durationMonths) + ' : ' + money(alt.monthlyPayment) + ' MAD par mois, ' + money(alt.totalCost) + ' MAD d’intérêts'">
+                <span class="eb-small eb-muted">Plus longue</span>
+                <span class="eb-h2">{{ words(alt.durationMonths) }}</span>
+                <span class="eb-strong">{{ money(alt.monthlyPayment) }} MAD par mois</span>
+                <span class="eb-small sim-ink">{{ signed(alt.monthlyPayment - sh.current.monthlyPayment) }} par mois</span>
+                <span class="eb-small sim-ink">{{ signed(alt.totalCost - sh.current.totalCost) }} d’intérêts</span>
+                <span class="eb-small eb-strong sim-pick eb-desktop-only">Choisir cette durée</span>
+              </button>
+            } @else {
+              <div class="sim-cmp-cell eb-muted">Vous êtes déjà à la durée maximum.</div>
+            }
+          </div>
+          <p class="eb-small eb-muted m-0">
+            <eb-icon name="alert" [size]="16" /> Simulation indicative : le taux et l’accord définitifs sont fixés par votre conseiller.
+          </p>
+        </section>
+      }
+    }
+  }
+</div>

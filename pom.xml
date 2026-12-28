@@ -28,6 +28,7 @@
         <module>ebank-chatbot-service</module>
         <module>credit-service</module>
         <module>analytics-service</module>
+        <module>statement-service</module>
     </modules>
 
     <properties>

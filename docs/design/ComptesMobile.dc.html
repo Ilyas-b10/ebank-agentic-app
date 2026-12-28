@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes comptes, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#F5F6FA}
+a{color:#2B3FD6}a:hover{color:#2233B5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #2B3FD6;outline-offset:2px}
+.dark :focus-visible{outline-color:#FFFFFF}
+.btn,.chip,.acc,.row,.tab,.choice{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.btn-p{background:#2B3FD6;color:#FFFFFF;border:0}
+.btn-p:hover{background:#2233B5;color:#FFFFFF}
+.btn-p:active{background:#1B2A95;transform:scale(.98)}
+.btn-p:disabled{background:#E1E4EE;color:#5A6079;cursor:not-allowed;transform:none}
+.btn-s{background:#FFFFFF;color:#2233B5;border:1px solid #C9CFEA}
+.btn-s:hover{background:#F0F2FA;border-color:#A9B3F7}
+.btn-s:active{background:#E9ECFC;transform:scale(.98)}
+.btn-q{background:transparent;color:#474D66;border:0}
+.btn-q:hover{background:#EDEFF5;color:#12162B}
+.chip{background:#FFFFFF;color:#474D66;border:1px solid #E1E4EE}
+.chip:hover{background:#F0F2FA;color:#12162B}
+.chip-on,.chip-on:hover{background:#2B3FD6;color:#FFFFFF;border-color:#2B3FD6}
+.acc{background:#FFFFFF;border:2px solid #E1E4EE}
+.acc:active{background:#F0F2FA}
+.acc-on,.acc-on:active{border-color:#2B3FD6}
+.choice{background:#FFFFFF;border:1px solid #E1E4EE}
+.choice-on{background:#F3F5FE;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.row{background:#FFFFFF;border:0}
+.row:active{background:#EDEFF5}
+.tab{color:#5A6079}
+.tab:active{background:#F0F2FA}
+.tab-on{color:#2233B5}
+.field{border:1px solid #858CA8;background:#FFFFFF;transition:border-color .15s ease,box-shadow .15s ease}
+.field:focus{outline:none;border-color:#2B3FD6;box-shadow:0 0 0 1px #2B3FD6}
+.field[aria-invalid=true]{border-color:#C2312B;box-shadow:0 0 0 1px #C2312B}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0}}
+@keyframes sheet{from{transform:translateY(48px);opacity:0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; display: flex; flex-direction: column; background: #F5F6FA; color: #12162B; font-family: Figtree, system-ui, sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums">
+
+<main style="flex: 1 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 48px 16px 24px; display: flex; flex-direction: column; gap: 24px">
+<header style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em">Comptes</h1>
+<a href="#" aria-label="Mon profil, Salma Benjelloun" style="width: 44px; height: 44px; border-radius: 50%; background: #12162B; color: #FFFFFF; display: grid; place-items: center; font-weight: 600; font-size: 14px; text-decoration: none">SB</a>
+</header>
+
+<section aria-label="Solde total" class="dark" style="flex: none; position: relative; overflow: hidden; border-radius: 16px; background: #2B3FD6; color: #FFFFFF">
+<svg width="240" height="176" viewBox="0 0 240 176" aria-hidden="true" style="position: absolute; right: 0; bottom: 0">
+<defs><pattern id="zlm" width="60" height="60" patternUnits="userSpaceOnUse"><path fill="none" stroke="#8D9AF2" stroke-width="1" d="M60 30 51.21 38.79V51.21H38.79L30 60 21.21 51.21H8.79V38.79L0 30 8.79 21.21V8.79H21.21L30 0 38.79 8.79H51.21V21.21Z"></path></pattern>
+<path id="stm" d="M60 30 51.21 38.79V51.21H38.79L30 60 21.21 51.21H8.79V38.79L0 30 8.79 21.21V8.79H21.21L30 0 38.79 8.79H51.21V21.21Z"></path></defs>
+<g fill="#1F2FAE"><use href="#stm" x="180" y="0"></use><use href="#stm" x="120" y="60"></use><use href="#stm" x="180" y="120"></use></g>
+<g fill="#5566E6"><use href="#stm" x="120" y="0"></use><use href="#stm" x="120" y="120"></use></g>
+<use href="#stm" x="180" y="60" fill="#F2A922"></use>
+<rect x="60" width="180" height="176" fill="url(#zlm)"></rect>
+</svg>
+<div style="position: relative; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 500; color: #E4E8FF">Solde total en MAD, 2 comptes</div>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 60px; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap">{{ totalInt }}<span style="font-size: 30px; letter-spacing: -0.01em">{{ totalDec }}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; color: #E4E8FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l6-6 4 4 6-6M14 8h6v6"></path></svg><span><strong style="color: #FFFFFF; font-weight: 600">{{ monthDelta }}</strong> depuis le 1er déc.</span></div>
+</div>
+</section>
+
+<section aria-label="Vos comptes" style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ accounts }}" as="a" hint-placeholder-count="2">
+<button type="button" class="acc {{ a.cls }}" onClick="{{ a.pick }}" aria-pressed="{{ a.on }}" style="min-height: 88px; padding: 12px 16px; border-radius: 8px; color: #12162B; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 4px">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{ a.type }}</span><span style="font-size: 14px; color: #5A6079">····{{ a.num }}</span></span>
+<span style="font-weight: 600; white-space: nowrap">{{ a.balance }}</span>
+</button>
+</sc-for>
+</section>
+
+<section aria-labelledby="h-ops" style="flex: none; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 id="h-ops" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Opérations</h2>
+<button type="button" class="btn btn-s" onClick="{{ openStatement }}" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"></path></svg>Relevé</button>
+</div>
+<div role="group" aria-label="Filtrer les opérations" style="display: flex; gap: 8px">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+<button type="button" class="chip {{ f.cls }}" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 600">{{ f.label }}</button>
+</sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E1E4EE; border-radius: 16px; overflow: hidden">
+<sc-if value="{{ hasOps }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div role="group" aria-label="{{ g.title }}">
+<h3 style="margin: 0; padding: 16px 16px 4px; font-size: 14px; font-weight: 600; color: #5A6079">{{ g.title }}</h3>
+<sc-for list="{{ g.items }}" as="o" hint-placeholder-count="2">
+<button type="button" class="row" onClick="{{ o.open }}" aria-label="{{ o.aria }}" style="width: 100%; min-height: 72px; padding: 12px 16px; text-align: left; display: flex; align-items: center; gap: 12px; color: #12162B">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: #EDEFF5; color: #474D66; display: grid; place-items: center">
+<sc-if value="{{ o.isDep }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 20h14"></path></svg></sc-if>
+<sc-if value="{{ o.isRet }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V4m0 0-4 4m4-4 4 4M5 20h14"></path></svg></sc-if>
+<sc-if value="{{ o.isVir }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg></sc-if>
+</span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 500">{{ o.label }}</span><span style="font-size: 14px; color: #5A6079">{{ o.time }} · {{ o.kind }}</span></span>
+<span style="flex: none; font-weight: 600; white-space: nowrap">{{ o.amount }}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ noOps }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 32px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#858CA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M9 15h6"></path></svg>
+<p style="margin: 0; font-weight: 600">{{ emptyTitle }}</p>
+<p style="margin: 0; color: #5A6079">Changez de filtre ou de compte.</p>
+</div>
+</sc-if>
+</div>
+</section>
+</main>
+
+<div style="flex: none; padding: 12px 16px; background: #F5F6FA; border-top: 1px solid #E1E4EE">
+<a href="#" class="btn btn-p" style="min-height: 48px; box-sizing: border-box; padding: 12px 24px; border-radius: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg>Faire un virement</a>
+</div>
+
+<nav aria-label="Navigation principale" style="flex: none; box-sizing: border-box; padding: 4px 4px 34px; background: #FFFFFF; border-top: 1px solid #E1E4EE; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Accueil</a>
+<a href="ComptesMobile.dc.html" aria-current="page" class="tab tab-on" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7a3 3 0 0 1 3-3h11M16.5 13.5h.01"></path></svg>Comptes</a>
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"></path></svg>Virement</a>
+<a href="SimulateurMobile.dc.html" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>Crédit</a>
+<a href="#" class="tab" style="min-height: 56px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 500; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"></path></svg>Assistant</a>
+</nav>
+
+<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10">
+<button type="button" onClick="{{ close }}" aria-label="Fermer le détail" style="position: absolute; inset: 0; border: 0; background: #12162B; opacity: 0.4; cursor: default; animation: fade .2s ease"></button>
+<section role="dialog" aria-modal="true" aria-labelledby="dm-title" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 8px 24px 50px; border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 24px; animation: sheet .25s ease">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C9CFEA"></span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<h2 id="dm-title" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Détail de l’opération</h2>
+<button type="button" class="btn btn-q" onClick="{{ close }}" aria-label="Fermer" style="width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 500; color: #474D66">{{ d.kind }}</span>
+<span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap">{{ d.amount }} MAD</span>
+<span style="font-weight: 500">{{ d.label }}</span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 16px">
+<dt style="color: #5A6079">Date</dt><dd style="margin: 0; text-align: right">{{ d.longDate }}</dd>
+<dt style="color: #5A6079">Compte</dt><dd style="margin: 0; text-align: right">{{ d.account }}</dd>
+<dt style="color: #5A6079">Solde après</dt><dd style="margin: 0; text-align: right; font-weight: 600">{{ d.after }} MAD</dd>
+<dt style="color: #5A6079">N° d’opération</dt><dd style="margin: 0; text-align: right">{{ d.id }}</dd>
+</dl>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasStatement }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10">
+<button type="button" onClick="{{ closeStatement }}" aria-label="Fermer" style="position: absolute; inset: 0; border: 0; background: #12162B; opacity: 0.4; cursor: default; animation: fade .2s ease"></button>
+<section role="dialog" aria-modal="true" aria-labelledby="sm-title" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; overflow-y: auto; box-sizing: border-box; padding: 8px 24px 50px; border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 24px; animation: sheet .25s ease">
+<span aria-hidden="true" style="flex: none; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #C9CFEA"></span>
+<sc-if value="{{ st.isForm }}" hint-placeholder-val="{{ true }}">
+<h2 id="sm-title" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Télécharger un relevé</h2>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 8px; font-weight: 600">Compte</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ st.accounts }}" as="c" hint-placeholder-count="2">
+<button type="button" class="choice {{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="min-height: 64px; padding: 12px 16px; border-radius: 8px; text-align: left; display: flex; flex-direction: column; color: #12162B"><span style="font-weight: 600">{{ c.type }}</span><span style="font-size: 14px; color: #5A6079">····{{ c.num }}</span></button>
+</sc-for>
+</div>
+</fieldset>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 8px; font-weight: 600">Période</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ st.periods }}" as="p" hint-placeholder-count="4">
+<button type="button" class="chip {{ p.cls }}" onClick="{{ p.pick }}" aria-pressed="{{ p.on }}" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; font-weight: 600">{{ p.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ st.custom }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #474D66">Du<input class="field" type="date" value="{{ st.from }}" onChange="{{ st.setFrom }}" aria-invalid="{{ st.invalid }}" aria-describedby="sm-err" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; font-size: 16px; color: #12162B"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #474D66">Au<input class="field" type="date" value="{{ st.to }}" onChange="{{ st.setTo }}" aria-invalid="{{ st.invalid }}" aria-describedby="sm-err" style="height: 48px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; font-size: 16px; color: #12162B"></label>
+</div>
+<p id="sm-err" role="alert" style="margin: 0; min-height: 21px; font-size: 14px; color: #C2312B">{{ st.error }}</p>
+</sc-if>
+</fieldset>
+<p style="margin: 0; padding: 12px 16px; border-radius: 8px; background: #F5F6FA; color: #474D66"><strong style="color: #12162B; font-weight: 600">{{ st.countText }}</strong> du {{ st.fromText }} au {{ st.toText }}, fichier CSV lisible dans Excel.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="btn btn-p" onClick="{{ download }}" disabled="{{ st.invalid }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Télécharger le CSV</button>
+<button type="button" class="btn btn-q" onClick="{{ closeStatement }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Annuler</button>
+</div>
+</sc-if>
+<sc-if value="{{ st.isLoading }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="min-height: 240px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px">
+<svg class="spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#E1E4EE"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#2B3FD6" stroke-linecap="round"></path></svg>
+<p style="margin: 0; font-weight: 600">Préparation du relevé…</p>
+</div>
+</sc-if>
+<sc-if value="{{ st.isDone }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-direction: column; gap: 16px">
+<span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 50%; background: #E3F4EA; color: #14804A; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px">Relevé téléchargé</h2>
+<p style="margin: 0; color: #474D66">{{ st.countText }} dans <strong style="color: #12162B; font-weight: 600; word-break: break-all">{{ st.filename }}</strong>, enregistré dans vos téléchargements.</p>
+</div>
+<button type="button" class="btn btn-p" onClick="{{ closeStatement }}" style="min-height: 48px; padding: 12px 24px; border-radius: 8px; font-weight: 600">Fermer</button>
+</sc-if>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { acc: 0, filter: 'all', op: null, sheet: false, sAcc: 0, period: 'month', from: '2026-12-01', to: '2026-12-23', dl: 'form' };
+  }
+  fmt(n) {
+    const p = Math.abs(n).toFixed(2).split('.');
+    return p[0].replace(/\B(?=(\d{3})+$)/g, '\u00a0') + ',' + p[1];
+  }
+  signed(n) { return (n >= 0 ? '+' : '−') + this.fmt(n); }
+  data() {
+    return [
+      { type: 'Compte courant', short: 'courant', num: '4821', bal: 24860.5, ops: [
+        [1042, '2026-12-23', '10:42', 'vir', 'Virement vers compte épargne ····7306', -2000],
+        [1041, '2026-12-23', '09:15', 'ret', 'Retrait au guichet', -500],
+        [1038, '2026-12-21', '16:03', 'dep', 'Dépôt en agence', 3200],
+        [1035, '2026-12-19', '11:30', 'ret', 'Retrait au guichet', -1200],
+        [1031, '2026-12-18', '08:00', 'dep', 'Dépôt : salaire de décembre', 14500],
+        [1027, '2026-12-15', '14:20', 'ret', 'Retrait au guichet', -850]] },
+      { type: 'Compte épargne', short: 'epargne', num: '7306', bal: 82400, ops: [
+        [1043, '2026-12-23', '10:42', 'vir', 'Virement depuis compte courant ····4821', 2000],
+        [998, '2026-11-30', '09:05', 'vir', 'Virement depuis compte courant ····4821', 3000],
+        [954, '2026-10-31', '15:48', 'dep', 'Dépôt en agence', 2500]] }
+    ];
+  }
+  months() { return ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']; }
+  dayTitle(iso) {
+    if (iso === '2026-12-23') return 'Aujourd’hui';
+    if (iso === '2026-12-22') return 'Hier';
+    const [y, m, d] = iso.split('-').map(Number);
+    return (d === 1 ? '1er' : d) + ' ' + this.months()[m - 1];
+  }
+  shortDate(iso) { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + this.months()[m - 1] + ' ' + y; }
+  longDate(iso, time) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const wd = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return wd.charAt(0).toUpperCase() + wd.slice(1) + ' ' + d + ' ' + this.months()[m - 1] + ' ' + y + ', ' + time;
+  }
+  kindOf(k, amt) { return k === 'dep' ? 'Dépôt' : k === 'ret' ? 'Retrait' : amt < 0 ? 'Virement émis' : 'Virement reçu'; }
+  withBalances(acc) {
+    let run = acc.bal;
+    return acc.ops.map(([id, date, time, k, label, amt]) => { const o = { id, date, time, k, label, amt, after: run }; run -= amt; return o; });
+  }
+  range() {
+    const s = this.state;
+    if (s.period === 'month') return ['2026-12-01', '2026-12-23'];
+    if (s.period === 'last') return ['2026-11-01', '2026-11-30'];
+    if (s.period === 'quarter') return ['2026-09-24', '2026-12-23'];
+    return [s.from, s.to];
+  }
+  renderVals() {
+    const s = this.state, data = this.data(), cur = data[s.acc];
+    const total = data.reduce((t, a) => t + a.bal, 0);
+    const delta = data.reduce((t, a) => t + a.ops.filter((o) => o[1].startsWith('2026-12')).reduce((x, o) => x + o[5], 0), 0);
+    const parts = this.fmt(total).split(',');
+    const ops = this.withBalances(cur).filter((o) => s.filter === 'all' || (s.filter === 'in' ? o.amt > 0 : o.amt < 0));
+    const groups = [];
+    ops.forEach((o) => {
+      let g = groups[groups.length - 1];
+      if (!g || g.date !== o.date) { g = { date: o.date, title: this.dayTitle(o.date), items: [] }; groups.push(g); }
+      const kind = this.kindOf(o.k, o.amt);
+      g.items.push({ label: o.label, time: o.time, kind, amount: this.signed(o.amt),
+        isDep: o.k === 'dep', isRet: o.k === 'ret', isVir: o.k === 'vir',
+        aria: kind + ', ' + o.label + ', ' + this.signed(o.amt) + ' MAD, ' + this.dayTitle(o.date) + ' à ' + o.time,
+        open: () => this.setState({ op: { acc: s.acc, id: o.id } }) });
+    });
+    let d = {};
+    if (s.op) {
+      const a = data[s.op.acc], o = this.withBalances(a).find((x) => x.id === s.op.id);
+      d = { kind: this.kindOf(o.k, o.amt), amount: this.signed(o.amt), label: o.label, longDate: this.longDate(o.date, o.time), account: a.type + ' ····' + a.num, after: this.fmt(o.after), id: '#' + o.id };
+    }
+    const [from, to] = this.range(), sa = data[s.sAcc];
+    const invalid = from > to;
+    const count = sa.ops.filter((o) => o[1] >= from && o[1] <= to).length;
+    const st = {
+      isForm: s.dl === 'form', isLoading: s.dl === 'loading', isDone: s.dl === 'done',
+      custom: s.period === 'custom', from: s.from, to: s.to, invalid,
+      error: invalid ? 'La date de début doit précéder la date de fin.' : '',
+      fromText: this.shortDate(from), toText: this.shortDate(to),
+      countText: count === 0 ? 'Aucune opération' : count + (count > 1 ? ' opérations' : ' opération'),
+      filename: 'releve-' + sa.short + '-' + sa.num + '-du-' + from + '-au-' + to + '.csv',
+      accounts: data.map((a, i) => ({ type: a.type, num: a.num, on: i === s.sAcc, cls: i === s.sAcc ? 'choice-on' : '', pick: () => this.setState({ sAcc: i }) })),
+      periods: [['month', 'Ce mois-ci'], ['last', 'Mois dernier'], ['quarter', '3 derniers mois'], ['custom', 'Dates précises']].map(([id, label]) => ({ label, on: s.period === id, cls: s.period === id ? 'chip-on' : '', pick: () => this.setState({ period: id }) })),
+      setFrom: (e) => this.setState({ from: e.target.value }), setTo: (e) => this.setState({ to: e.target.value })
+    };
+    const emptyLabel = { in: 'Aucune entrée', out: 'Aucune sortie', all: 'Aucune opération' }[s.filter];
+    return {
+      totalInt: parts[0], totalDec: ',' + parts[1], monthDelta: this.signed(delta) + ' MAD',
+      hasOps: ops.length > 0, noOps: ops.length === 0,
+      emptyTitle: emptyLabel + ' sur ce compte', groups,
+      accounts: data.map((a, i) => ({ type: a.type, num: a.num, balance: this.fmt(a.bal) + ' MAD', on: i === s.acc, cls: i === s.acc ? 'acc-on' : '', pick: () => this.setState({ acc: i, filter: 'all' }) })),
+      filters: [['all', 'Toutes'], ['in', 'Entrées'], ['out', 'Sorties']].map(([id, label]) => ({ label, on: s.filter === id, cls: s.filter === id ? 'chip-on' : '', pick: () => this.setState({ filter: id }) })),
+      hasDetail: !!s.op, d, close: () => this.setState({ op: null }),
+      hasStatement: s.sheet, st,
+      openStatement: () => this.setState({ sheet: true, sAcc: s.acc, dl: 'form' }),
+      closeStatement: () => this.setState({ sheet: false, dl: 'form' }),
+      download: () => {
+        if (invalid) return;
+        this.setState({ dl: 'loading' });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => this.setState({ dl: 'done' }), 700);
+      }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>

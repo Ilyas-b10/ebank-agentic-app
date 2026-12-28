@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
  *       de confirmation ou d'annulation (sans LLM) ; credit-service exige toujours un message posterieur au brouillon ;</li>
  *   <li>chat relie, /demandes ou demande de suivi claire (« mes demandes », « statut »...) : le code appelle directement
  *       l'outil MCP consulterMesDemandes et envoie tel quel son texte fixe (seules les demandes du client relie) ;</li>
+ *   <li>chat relie, /releves ou demande claire de releves : meme principe avec l'outil consulterMesReleves ;</li>
  *   <li>chat relie, autre message : agent client (chatId injecte via ToolContext). Si ce message a produit un brouillon,
  *       le recapitulatif et la question de confirmation envoyes sont des textes fixes ; une reponse hors perimetre aussi,
  *       ainsi que le suivi si le LLM a appele consulterMesDemandes.</li>
@@ -45,11 +46,13 @@ public class TelegramUpdateHandler {
 
     static final String WELCOME_LINKED = """
             Bonjour ! Votre compte est relié. Je peux vous aider à déposer une demande de crédit : \
-            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes.""";
+            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes. \
+            Pour vos relevés mensuels, envoyez /releves.""";
 
     static final String LINKED = """
             Compte relié avec succès. Vous pouvez maintenant déposer une demande de crédit : \
-            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes.""";
+            indiquez le montant souhaité (en MAD) et la durée (en mois). Pour suivre vos demandes, envoyez /demandes. \
+            Pour vos relevés mensuels, envoyez /releves.""";
 
     static final String LINK_USAGE = "Envoyez /lier suivi du code affiché dans votre espace client, par exemple : /lier ABCD2345";
 
@@ -88,6 +91,9 @@ public class TelegramUpdateHandler {
                 if (name.equals("demandes")) {
                     return creditService.isLinked(in.chatId()) ? status(in.chatId(), in.messageId(), text) : NOT_LINKED;
                 }
+                if (name.equals("releves")) {
+                    return creditService.isLinked(in.chatId()) ? statements(in.chatId(), in.messageId(), text) : NOT_LINKED;
+                }
             }
             if (!creditService.isLinked(in.chatId())) {
                 return NOT_LINKED;
@@ -116,6 +122,9 @@ public class TelegramUpdateHandler {
             }
         }
 
+        if (StatementIntent.matches(text)) {
+            return statements(chatId, messageId, text);
+        }
         if (StatusIntent.matches(text)) {
             return status(chatId, messageId, text);
         }
@@ -124,6 +133,12 @@ public class TelegramUpdateHandler {
         Optional<String> statusText = agent.statusCalledByTheLlm(chatId);
         if (statusText.isPresent()) {
             String fixed = statusReply(statusText.get());
+            agent.replaceLastReply(chatId, fixed);
+            return fixed;
+        }
+        Optional<String> statementsText = agent.statementsCalledByTheLlm(chatId);
+        if (statementsText.isPresent()) {
+            String fixed = statementsReply(statementsText.get());
             agent.replaceLastReply(chatId, fixed);
             return fixed;
         }
@@ -144,6 +159,17 @@ public class TelegramUpdateHandler {
         String reply = statusReply(agent.requestStatus(chatId, messageId));
         agent.remember(chatId, text, reply);
         return reply;
+    }
+
+    /** Releves mensuels : texte fixe de credit-service envoye tel quel. */
+    private String statements(long chatId, long messageId, String text) {
+        String reply = statementsReply(agent.monthlyStatements(chatId, messageId));
+        agent.remember(chatId, text, reply);
+        return reply;
+    }
+
+    private static String statementsReply(String toolResult) {
+        return toolResult.startsWith("REFUS") ? TelegramReplies.STATEMENTS_UNAVAILABLE : toolResult;
     }
 
     private static String statusReply(String toolResult) {

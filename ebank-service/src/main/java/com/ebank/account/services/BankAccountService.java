@@ -17,9 +17,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -61,12 +65,14 @@ public class BankAccountService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type is required");
         }
         // Verification de l'existence du client via OpenFeign (400 si inconnu, 503 si indisponible)
+        checkInitialBalance(request.getBalance());
+        String currency = currency(request.getCurrency());
         customerRestClient.getCustomerOrFail(request.getCustomerId());
         BankAccount account = new BankAccount();
         account.setId(UUID.randomUUID().toString());
         account.setCreatedAt(new Date());
         account.setBalance(request.getBalance());
-        account.setCurrency(request.getCurrency() != null ? request.getCurrency() : "MAD");
+        account.setCurrency(currency);
         account.setType(request.getType());
         account.setCustomerId(request.getCustomerId());
         return bankAccountRepository.save(account);
@@ -83,13 +89,13 @@ public class BankAccountService {
     private BankAccount debit(String accountId, double amount, String description,
                               OperationCategory category, String transferId) {
         checkAmount(amount);
-        BankAccount account = getAccount(accountId);
+        BankAccount account = lockAccount(accountId);
         if (account.getBalance() < amount) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance not sufficient");
         }
         AccountOperation operation = accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
                 OperationType.DEBIT, description, account));
-        account.setBalance(account.getBalance() - amount);
+        account.setBalance(toCents(account.getBalance() - amount));
         BankAccount saved = bankAccountRepository.save(account);
         publish(operation, account, category, transferId);
         return saved;
@@ -98,10 +104,10 @@ public class BankAccountService {
     private BankAccount credit(String accountId, double amount, String description,
                                OperationCategory category, String transferId) {
         checkAmount(amount);
-        BankAccount account = getAccount(accountId);
+        BankAccount account = lockAccount(accountId);
         AccountOperation operation = accountOperationRepository.save(new AccountOperation(null, new Date(), amount,
                 OperationType.CREDIT, description, account));
-        account.setBalance(account.getBalance() + amount);
+        account.setBalance(toCents(account.getBalance() + amount));
         BankAccount saved = bankAccountRepository.save(account);
         publish(operation, account, category, transferId);
         return saved;
@@ -119,13 +125,28 @@ public class BankAccountService {
     }
 
     public void transfer(String accountSource, String accountDestination, double amount) {
+        transfer(accountSource, accountDestination, amount,
+                "Transfer to " + accountDestination, "Transfer from " + accountSource);
+    }
+
+    /** Virement avec libelles choisis par l'appelant : un debit sur la source, un credit sur la destination. */
+    public void transfer(String accountSource, String accountDestination, double amount,
+                         String debitDescription, String creditDescription) {
         if (accountSource == null || accountDestination == null || accountSource.equals(accountDestination)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Source and destination accounts must be provided and different");
         }
+        checkAmount(amount);
+        // Les deux verrous sont pris dans un ordre fixe : deux virements croises ne peuvent pas s'interbloquer
+        boolean sourceFirst = accountSource.compareTo(accountDestination) < 0;
+        BankAccount first = lockAccount(sourceFirst ? accountSource : accountDestination);
+        BankAccount second = lockAccount(sourceFirst ? accountDestination : accountSource);
+        if (!Objects.equals(first.getCurrency(), second.getCurrency())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both accounts must have the same currency");
+        }
         String transferId = UUID.randomUUID().toString();
-        debit(accountSource, amount, "Transfer to " + accountDestination, OperationCategory.TRANSFER, transferId);
-        credit(accountDestination, amount, "Transfer from " + accountSource, OperationCategory.TRANSFER, transferId);
+        debit(accountSource, amount, debitDescription, OperationCategory.TRANSFER, transferId);
+        credit(accountDestination, amount, creditDescription, OperationCategory.TRANSFER, transferId);
     }
 
     // ------------------------------------------------------------------
@@ -185,9 +206,47 @@ public class BankAccountService {
                 operation.getDescription());
     }
 
-    private void checkAmount(double amount) {
-        if (amount <= 0) {
+    /** Compte verrouille jusqu'a la fin de la transaction : deux operations simultanees ne s'ecrasent pas. */
+    private BankAccount lockAccount(String id) {
+        return bankAccountRepository.findForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account " + id + " not found"));
+    }
+
+    /** Refuse aussi NaN (toute comparaison avec NaN est fausse) et l'infini. */
+    private static void checkAmount(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than 0");
         }
+        checkCents(amount);
+    }
+
+    private static void checkInitialBalance(double balance) {
+        if (!Double.isFinite(balance) || balance < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Initial balance must be 0 or more");
+        }
+        checkCents(balance);
+    }
+
+    private static void checkCents(double value) {
+        if (BigDecimal.valueOf(value).stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amounts cannot have more than 2 decimals");
+        }
+    }
+
+    /** Code devise a 3 lettres (MAD par defaut). */
+    private static String currency(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "MAD";
+        }
+        String code = raw.trim().toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z]{3}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Currency must be a 3-letter code, for example MAD");
+        }
+        return code;
+    }
+
+    /** Le solde reste au centime pres, sans derive des nombres a virgule flottante. */
+    private static double toCents(double value) {
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

@@ -12,15 +12,16 @@ flowchart TB
         BOT["<b>ebank-chatbot-service 8083</b><br/>bot Telegram : liaison et routage par le code<br/>agent client LLM + client MCP<br/>chatId injecté (ToolContext), jamais par le LLM"]
     end
 
-    KC["<b>Keycloak 8080</b> · realm ebank<br/>rôles CLIENT · CONSEILLER · SERVICE<br/>ebank-angular (PKCE)<br/>ebank-chatbot, ebank-service (client credentials)"]
+    KC["<b>Keycloak 8080</b> · realm ebank<br/>rôles CLIENT · CONSEILLER · SERVICE<br/>ebank-angular (PKCE)<br/>ebank-chatbot, ebank-service, credit-service,<br/>statement-service (client credentials)"]
 
     GW["<b>gateway-service 8888</b><br/>vérifie le JWT · routes Eureka /service/**"]
 
     subgraph SERVICES["Microservices (resource servers JWT, @PreAuthorize)"]
         direction LR
-        CR["<b>credit-service 8084</b><br/>REST /api/credits : dépôt, décision, stats<br/>serveur MCP : preparer → confirmer,<br/>annuler, consulterMesDemandes<br/>H2 : demandes, brouillons, liaisons"]
+        CR["<b>credit-service 8084</b><br/>REST /api/credits : dépôt, décision, stats<br/>serveur MCP : preparer → confirmer,<br/>annuler, consulterMesDemandes, consulterMesReleves<br/>H2 : demandes, brouillons, liaisons"]
         EB["<b>ebank-service 8082</b><br/>comptes et opérations"]
         CUS["<b>customer-service 8081</b><br/>clients"]
+        ST["<b>statement-service 8086</b><br/>Spring Batch : relevés mensuels<br/>planifié le 1er du mois · PDF<br/>H2 : relevés, historique du job"]
         AN["<b>analytics-service 8085</b><br/>Kafka Streams, fenêtres 1 min<br/>REST + SSE"]
     end
 
@@ -29,7 +30,7 @@ flowchart TB
 
     CW == "① dépôt web" ==> ANG
     CO --> ANG
-    CT == "② /lier CODE, dépôt, /demandes" ==> BOT
+    CT == "② /lier CODE, dépôt, /demandes, /releves" ==> BOT
 
     ANG -. "connexion" .-> KC
     BOT -. "client credentials" .-> KC
@@ -39,9 +40,12 @@ flowchart TB
     GW --> EB
     GW --> CUS
     GW --> AN
+    GW -- "relevés, lancement du job" --> ST
     BOT == "MCP / SSE · SERVICE + azp ebank-chatbot<br/>canal TELEGRAM" ==> CR
 
     EB -- "Feign" --> CUS
+    CR -- "consultation REST des relevés" --> ST
+    ST -- "lecture des opérations du mois" --> EB
     EB == "OperationEvent après commit" ==> K
     K ==> AN
     AN -. "SSE : tableau de bord en direct" .-> GW
@@ -52,7 +56,7 @@ flowchart TB
     classDef ui fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef infra fill:#f1f5f9,stroke:#94a3b8,color:#334155
     class KC idp
-    class CR,EB,CUS,AN,GW svc
+    class CR,EB,CUS,AN,ST,GW svc
     class K bus
     class ANG,BOT ui
     class INF infra

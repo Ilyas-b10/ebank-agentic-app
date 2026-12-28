@@ -12,22 +12,28 @@ import org.springframework.ai.tool.metadata.ToolMetadata;
 import java.util.List;
 
 /**
- * Decorateur d'un outil MCP du depot Telegram.
+ * Decorateur d'un outil MCP de credit-service (depot et suivi des demandes).
  * <p>
  * Spring AI 1.0 ne transmet pas le ToolContext aux outils MCP (SyncMcpToolCallback l'ignore). Ce decorateur :
  * <ol>
- *   <li>retire chatId et messageId du schema montre au LLM : il ne les voit pas et ne peut pas les choisir ;</li>
+ *   <li>retire chatId, messageId et accessToken du schema montre au LLM : il ne les voit pas et ne peut pas les choisir ;</li>
  *   <li>a l'appel, supprime toute valeur que le LLM aurait mise et injecte celles du ToolContext, renseigne par le
- *       code du bot a partir du message Telegram ;</li>
- *   <li>refuse l'appel s'il n'y a pas de contexte (appel hors d'un bot).</li>
+ *       code : soit l'identite Telegram (chatId + messageId lus dans le message Telegram), soit l'identite web
+ *       (accessToken = jeton Keycloak de l'utilisateur Angular + messageId attribue par le chatbot) ;</li>
+ *   <li>refuse l'appel s'il n'y a pas de contexte, ou si les deux identites sont presentes.</li>
  * </ol>
+ * credit-service verifie lui-meme le jeton web (signature, expiration, role CLIENT) avant de resoudre le client.
  */
 public class ToolContextInjectingCallback implements ToolCallback {
 
     /** Cles du ToolContext et noms des parametres injectes (identiques cote credit-service). */
     public static final String CHAT_ID = "chatId";
     public static final String MESSAGE_ID = "messageId";
-    static final List<String> INJECTED = List.of(CHAT_ID, MESSAGE_ID);
+    /** Identite web : jeton Keycloak de l'utilisateur connecte a Angular (jamais montre au LLM). */
+    public static final String ACCESS_TOKEN = "accessToken";
+    /** Cle (non transmise a l'outil) sous laquelle les resultats d'une conversation web sont enregistres. */
+    public static final String WEB_SESSION = "webSession";
+    static final List<String> INJECTED = List.of(CHAT_ID, MESSAGE_ID, ACCESS_TOKEN);
 
     static final String MISSING_CONTEXT = "REFUS : contexte de conversation manquant, l'outil ne peut pas etre utilise ici.";
 
@@ -71,18 +77,30 @@ public class ToolContextInjectingCallback implements ToolCallback {
 
     @Override
     public String call(String toolInput, ToolContext toolContext) {
-        Object chatId = toolContext == null ? null : toolContext.getContext().get(CHAT_ID);
-        Object messageId = toolContext == null ? null : toolContext.getContext().get(MESSAGE_ID);
-        if (!(chatId instanceof Long) || !(messageId instanceof Long)) {
+        java.util.Map<String, Object> context = toolContext == null ? java.util.Map.of() : toolContext.getContext();
+        Object chatId = context.get(CHAT_ID);
+        Object messageId = context.get(MESSAGE_ID);
+        Object accessToken = context.get(ACCESS_TOKEN);
+        boolean telegram = chatId instanceof Long && accessToken == null;
+        boolean web = chatId == null && accessToken instanceof String token && !token.isBlank();
+        if (!(messageId instanceof Long) || (!telegram && !web)) {
             return MISSING_CONTEXT;
         }
         ObjectNode arguments = parseArguments(toolInput);
         INJECTED.forEach(arguments::remove);                 // valeur eventuelle du LLM : ignoree
-        arguments.put(CHAT_ID, (Long) chatId);
         arguments.put(MESSAGE_ID, (Long) messageId);
+        if (telegram) {
+            arguments.put(CHAT_ID, (Long) chatId);
+        } else {
+            arguments.put(ACCESS_TOKEN, (String) accessToken);
+        }
         String result = delegate.call(arguments.toString());
         if (results != null) {
-            results.record((Long) chatId, definition.name(), result);
+            if (telegram) {
+                results.record((Long) chatId, definition.name(), result);
+            } else if (context.get(WEB_SESSION) instanceof String session) {
+                results.record(session, definition.name(), result);
+            }
         }
         return result;
     }

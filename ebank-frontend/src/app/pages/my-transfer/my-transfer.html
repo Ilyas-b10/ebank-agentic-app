@@ -1,0 +1,158 @@
+<div class="eb-page eb-has-primary-action">
+  <header class="eb-page-header">
+    <div>
+      <h1 class="eb-h1">Virement entre mes comptes</h1>
+      <ol class="tr-steps" aria-label="Étapes du virement">
+        @for (s of steps; track s.id) {
+          <li [attr.aria-current]="s.id === step() ? 'step' : null" [class.is-current]="s.id === step()">{{ s.label }}</li>
+        }
+      </ol>
+    </div>
+    @if (state().status === 'LOADED' && accounts().length >= 2) {
+      <div class="eb-primary-action tr-actions">
+        @switch (step()) {
+          @case ('DONE') {
+            <a routerLink="/mes-comptes" [queryParams]="{ compte: result()?.sourceAccountId }" class="eb-btn eb-btn-primary">Voir mes comptes</a>
+            <button type="button" class="eb-btn eb-btn-quiet" (click)="restart()">Nouveau virement</button>
+          }
+          @case ('CONFIRM') {
+            <button type="button" class="eb-btn eb-btn-secondary tr-secondary" (click)="edit()" [disabled]="submitting()">Modifier</button>
+            <button type="button" class="eb-btn eb-btn-primary tr-primary" (click)="confirm()" [disabled]="submitting()">
+              @if (submitting()) { <span class="eb-spinner" aria-hidden="true"></span>Virement en cours… } @else { Confirmer le virement }
+            </button>
+          }
+          @default {
+            <button type="button" class="eb-btn eb-btn-primary tr-primary" (click)="review()" [disabled]="!valid()">Vérifier le virement</button>
+          }
+        }
+      </div>
+    }
+  </header>
+
+  @switch (state().status) {
+    @case ('LOADING') {
+      <div class="tr-grid" aria-busy="true" aria-label="Chargement de vos comptes">
+        <span class="eb-skeleton" style="height: 420px; border-radius: 16px"></span>
+        <span class="eb-skeleton" style="height: 260px; border-radius: 16px"></span>
+      </div>
+    }
+    @case ('ERROR') {
+      <div class="eb-panel">
+        <eb-state-message [kind]="state().unavailable ? 'unavailable' : 'error'"
+                          [title]="state().unavailable ? 'Service momentanément indisponible' : 'Impossible de charger vos comptes'"
+                          [text]="state().errorMessage" actionLabel="Réessayer" (action)="retry()" />
+      </div>
+    }
+    @case ('LOADED') {
+      @if (accounts().length < 2) {
+        <div class="eb-panel">
+          <eb-state-message title="Un seul compte à votre nom" [text]="accountError()" icon="wallet" />
+        </div>
+      } @else {
+        @if (step() === 'DONE' && result(); as r) {
+          <section class="eb-hero eb-pop" role="status" aria-labelledby="tr-done-title">
+            <eb-zellige class="eb-desktop-only" />
+            <eb-zellige class="eb-mobile-only tr-zellige-bottom" [compact]="true" />
+            <div class="eb-hero-body tr-done-body">
+              <h2 id="tr-done-title" class="eb-hero-sub m-0" style="font-size: inherit">Virement effectué</h2>
+              <div class="eb-amount-xxl">{{ money(r.amount) }} <span class="eb-amount-dec">{{ r.currency }}</span></div>
+              <p class="m-0" style="color: var(--eb-on-blue)">
+                Du {{ typeLabels[source()!.type].toLowerCase() }} {{ shortId(r.sourceAccountId) }} vers le
+                {{ typeLabels[destination()!.type].toLowerCase() }} {{ shortId(r.destinationAccountId) }}, à {{ time(doneAt()) }}.
+              </p>
+            </div>
+          </section>
+        }
+
+        <div class="tr-grid">
+          @if (step() === 'FORM') {
+            <form class="eb-panel eb-panel-pad tr-main" aria-label="Saisie du virement" (submit)="$event.preventDefault(); review()" novalidate>
+              @if (serverError()) {
+                <div class="eb-alert eb-alert-danger" role="alert"><span>Le virement a été refusé</span><span>{{ serverError() }}</span></div>
+              }
+              <fieldset class="eb-stack-sm m-0 p-0 border-0">
+                <legend class="eb-label" style="padding: 0 0 8px; font-size: inherit">Depuis</legend>
+                <div class="eb-choice-grid">
+                  @for (a of accounts(); track a.id) {
+                    <button type="button" class="eb-choice tr-account" [attr.aria-pressed]="a.id === sourceId()" (click)="sourceId.set(a.id)">
+                      <span class="eb-strong">{{ typeLabels[a.type] }} {{ shortId(a.id) }}</span>
+                      <span class="eb-small eb-muted">{{ money(a.balance) }} {{ a.currency }} disponibles</span>
+                    </button>
+                  }
+                </div>
+                @if (destinations().length === 1) {
+                  <p class="tr-to">
+                    <eb-icon name="arrow-down" [stroke]="2" />Vers votre
+                    <strong>{{ typeLabels[destination()!.type].toLowerCase() }} {{ shortId(destination()!.id) }}</strong>
+                  </p>
+                }
+              </fieldset>
+              @if (destinations().length > 1) {
+                <fieldset class="eb-stack-sm m-0 p-0 border-0">
+                  <legend class="eb-label" style="padding: 0 0 8px; font-size: inherit">Vers</legend>
+                  <div class="eb-choice-grid">
+                    @for (a of destinations(); track a.id) {
+                      <button type="button" class="eb-choice tr-account" [attr.aria-pressed]="a.id === destinationId()" (click)="destinationId.set(a.id)">
+                        <span class="eb-strong">{{ typeLabels[a.type] }} {{ shortId(a.id) }}</span>
+                        <span class="eb-small eb-muted">{{ money(a.balance) }} {{ a.currency }}</span>
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+              }
+              <div class="eb-stack-sm">
+                <label for="tr-amount" class="eb-label">Montant</label>
+                <div class="tr-amount">
+                  <input id="tr-amount" class="eb-field eb-field-big" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"
+                         [value]="amountText()" (input)="amountText.set($any($event.target).value)"
+                         [attr.aria-invalid]="!!amountError()" aria-describedby="tr-amount-help" />
+                  <span class="tr-currency">{{ currency() }}</span>
+                </div>
+                <p id="tr-amount-help" class="eb-help" [class.is-error]="!!amountError()" aria-live="polite">
+                  @if (amountError()) { {{ amountError() }} }
+                  @else if (source(); as s) { Disponible : {{ money(s.balance) }} {{ s.currency }} sur le {{ typeLabels[s.type].toLowerCase() }}. }
+                </p>
+              </div>
+              <div class="eb-stack-sm">
+                <div style="display: flex; justify-content: space-between; gap: 12px">
+                  <label for="tr-label" class="eb-label">Motif <span class="eb-muted" style="font-weight: 400">(facultatif)</span></label>
+                  <span class="eb-small eb-muted" aria-live="polite">{{ label().length }}/{{ maxLabel }}</span>
+                </div>
+                <input id="tr-label" class="eb-field" type="text" [maxLength]="maxLabel" placeholder="Par exemple : épargne de décembre"
+                       [value]="label()" (input)="label.set($any($event.target).value)" />
+              </div>
+              <button type="submit" class="eb-sr-only" tabindex="-1" aria-hidden="true">Vérifier</button>
+            </form>
+          }
+
+          @if (step() === 'CONFIRM') {
+            <section class="eb-panel eb-panel-pad tr-main eb-pop" aria-labelledby="tr-recap-title" data-testid="transfer-recap">
+              <h2 id="tr-recap-title" class="eb-h2">Vérifiez votre virement</h2>
+              <div class="eb-amount-xxl">{{ money(amount()!) }} <span class="eb-amount-dec">{{ currency() }}</span></div>
+              <dl class="eb-dl tr-recap">
+                <dt>Depuis</dt><dd>{{ typeLabels[source()!.type] }} {{ shortId(source()!.id) }}</dd>
+                <dt>Vers</dt><dd>{{ typeLabels[destination()!.type] }} {{ shortId(destination()!.id) }}</dd>
+                <dt>Libellé du débit</dt><dd>{{ debitLabel() }}</dd>
+                <dt>Exécution</dt><dd>Immédiate, entre vos propres comptes</dd>
+              </dl>
+              @if (serverError()) {
+                <div class="eb-alert eb-alert-danger" role="alert"><span>Le virement n’a pas abouti</span><span>{{ serverError() }}</span></div>
+              }
+            </section>
+          }
+
+          <section class="eb-panel eb-panel-pad tr-side" aria-labelledby="tr-after-title">
+            <h2 id="tr-after-title" class="eb-h2">{{ step() === 'DONE' ? 'Nouveaux soldes' : 'Après le virement' }}</h2>
+            @for (b of after(); track b.account.id) {
+              <div class="tr-balance" data-testid="balance-after">
+                <span class="eb-strong">{{ typeLabels[b.account.type] }} {{ shortId(b.account.id) }}</span>
+                <span class="tr-balance-value"><span class="eb-amount-xl">{{ money(b.balance) }}</span><span class="eb-muted">{{ b.account.currency }}</span></span>
+                <span class="eb-small eb-muted">{{ b.note }}</span>
+              </div>
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</div>

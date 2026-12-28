@@ -7,27 +7,43 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Derniers resultats des outils clients, par chat. Permet au bot d'envoyer tel quel le texte fixe d'un outil
- * (suivi des demandes) quand c'est le LLM qui l'a appele, au lieu de la reformulation du LLM.
+ * Derniers resultats des outils clients, par chat Telegram ou par conversation web. Permet au code d'envoyer tel quel
+ * le texte fixe d'un outil (suivi des demandes) quand c'est le LLM qui l'a appele, au lieu de sa reformulation.
  */
 @Component
 public class ClientToolResults {
 
-    private final Map<Long, Map<String, String>> results = new ConcurrentHashMap<>();
+    private final Map<String, Map<String, String>> results = new ConcurrentHashMap<>();
 
     void record(long chatId, String toolName, String rawResult) {
-        results.computeIfAbsent(chatId, k -> new ConcurrentHashMap<>()).put(originalName(toolName), rawResult);
+        record(telegramKey(chatId), toolName, rawResult);
+    }
+
+    void record(String session, String toolName, String rawResult) {
+        results.computeIfAbsent(session, k -> new ConcurrentHashMap<>()).put(originalName(toolName), rawResult);
     }
 
     /** Oublie les resultats du chat (avant de traiter un nouveau message). */
     public void clear(long chatId) {
-        results.remove(chatId);
+        clear(telegramKey(chatId));
+    }
+
+    public void clear(String session) {
+        results.remove(session);
     }
 
     /** Resultat brut de l'outil pendant le message en cours, s'il a ete appele. */
     public Optional<String> take(long chatId, String originalToolName) {
-        Map<String, String> ofChat = results.get(chatId);
-        return Optional.ofNullable(ofChat == null ? null : ofChat.remove(originalToolName));
+        return take(telegramKey(chatId), originalToolName);
+    }
+
+    public Optional<String> take(String session, String originalToolName) {
+        Map<String, String> ofSession = results.get(session);
+        return Optional.ofNullable(ofSession == null ? null : ofSession.remove(originalToolName));
+    }
+
+    static String telegramKey(long chatId) {
+        return "telegram:" + chatId;
     }
 
     /** Nom expose « client_-_connexion_outil » -> nom d'origine (suffixe apres le dernier « _ »). */

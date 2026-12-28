@@ -1,12 +1,14 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SKIP_GLOBAL_SPINNER } from '../interceptors/loading.interceptor';
 import {
   CreditDecision,
   CreditFilters,
   CreditRequest,
   CreditRules,
+  CreditSimulation,
   CreditStats,
   SubmitCreditRequest,
 } from '../models/credit.model';
@@ -20,6 +22,14 @@ export class CreditService {
   /** CLIENT ou CONSEILLER : bornes de saisie. */
   getRules(): Observable<CreditRules> {
     return this.http.get<CreditRules>(`${this.baseUrl}/rules`);
+  }
+
+  /** CLIENT ou CONSEILLER : simulation (memes regles que le depot ; 400 si la saisie sort des regles). */
+  simulate(amount: number, durationMonths: number): Observable<CreditSimulation> {
+    return this.http.get<CreditSimulation>(`${this.baseUrl}/simulation`, {
+      params: toParams({ amount, durationMonths }),
+      context: new HttpContext().set(SKIP_GLOBAL_SPINNER, true),
+    });
   }
 
   /** CLIENT : depot (canal Web). */

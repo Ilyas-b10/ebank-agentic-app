@@ -1,0 +1,87 @@
+<div class="eb-page">
+  <header class="eb-page-header">
+    <div>
+      <h1 class="eb-h1">Mes relevés</h1>
+      <p class="eb-muted m-0" style="margin-top: 4px">Un relevé par compte et par mois, disponible au début du mois suivant.</p>
+    </div>
+    <a routerLink="/mes-comptes" class="eb-btn eb-btn-secondary"><eb-icon name="wallet" [stroke]="2" />Mes comptes</a>
+  </header>
+
+  <eb-chip-group label="Compte" [options]="typeOptions" [(value)]="type" />
+
+  <section class="eb-panel eb-panel-clip" aria-label="Relevés mensuels" [attr.aria-busy]="state().status === 'LOADING'">
+    @switch (state().status) {
+      @case ('LOADING') {
+        <div class="eb-stack-sm" style="padding: 16px">
+          @for (i of [1, 2, 3, 4]; track i) { <span class="eb-skeleton" style="height: 56px"></span> }
+        </div>
+      }
+      @case ('ERROR') {
+        <eb-state-message [kind]="state().unavailable ? 'unavailable' : 'error'"
+                          [title]="state().unavailable ? 'Service des relevés indisponible' : 'Impossible de charger vos relevés'"
+                          [text]="state().errorMessage" actionLabel="Réessayer" (action)="retry()" />
+      }
+      @case ('LOADED') {
+        @for (s of rows(); track s.id) {
+          <button type="button" class="eb-row" data-testid="statement-row" (click)="open(s)">
+            <span class="eb-row-icon"><eb-icon name="document" [stroke]="2" /></span>
+            <span class="eb-row-main">
+              <span>{{ month(s.month) }}</span>
+              <span class="eb-small eb-muted">{{ typeLabels[s.accountType] }} {{ shortId(s.accountId) }} · {{ s.operationCount }} opération{{ s.operationCount > 1 ? 's' : '' }}</span>
+            </span>
+            <span class="eb-row-end">
+              <span>{{ amount(s.closingBalance) }} {{ s.currency }}</span>
+              <span class="eb-small eb-muted">Solde de clôture</span>
+            </span>
+          </button>
+        } @empty {
+          <eb-state-message title="Aucun relevé pour le moment" icon="document"
+                            text="Votre premier relevé sera généré au début du mois qui suit votre première opération." />
+        }
+      }
+    }
+  </section>
+</div>
+
+@if (selected(); as s) {
+  <eb-overlay mode="drawer" [title]="month(s.month)" (closed)="close()">
+    <span class="eb-muted">{{ typeLabels[s.accountType] }} {{ shortId(s.accountId) }}</span>
+    <dl class="eb-dl" style="gap: 12px 24px" data-testid="statement-totals">
+      <dt>Solde d’ouverture</dt><dd>{{ amount(s.openingBalance) }} {{ s.currency }}</dd>
+      <dt>Total des crédits</dt><dd>{{ amount(s.totalCredit) }} {{ s.currency }}</dd>
+      <dt>Total des débits</dt><dd>{{ amount(s.totalDebit) }} {{ s.currency }}</dd>
+      <dt>Solde de clôture</dt><dd class="eb-strong">{{ amount(s.closingBalance) }} {{ s.currency }}</dd>
+    </dl>
+    <button type="button" class="eb-btn eb-btn-primary" (click)="download(s)" [disabled]="downloading()" data-testid="statement-pdf">
+      @if (downloading()) { <span class="eb-spinner" aria-hidden="true"></span>Préparation du PDF… }
+      @else { <eb-icon name="download" [stroke]="2" />Télécharger le PDF }
+    </button>
+    @if (downloadError()) {
+      <p class="eb-alert eb-alert-danger m-0" role="alert">{{ downloadError() }}</p>
+    }
+    <h3 class="eb-h3">Opérations du mois</h3>
+    @switch (detail().status) {
+      @case ('LOADING') { <span class="eb-skeleton" style="height: 160px"></span> }
+      @case ('ERROR') {
+        <eb-state-message kind="error" title="Impossible de charger les opérations" [text]="detail().errorMessage"
+                          actionLabel="Réessayer" (action)="open(s)" />
+      }
+      @case ('LOADED') {
+        <ul class="list-unstyled m-0">
+          @for (line of detail().data!.lines; track $index) {
+            <li style="display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--eb-line)" data-testid="statement-line">
+              <span class="eb-row-main">
+                <span>{{ line.description || 'Opération' }}</span>
+                <span class="eb-small eb-muted">{{ day(line.date) }}</span>
+              </span>
+              <span class="eb-row-end">
+                <span>{{ signed(line) }}</span>
+                <span class="eb-small eb-muted eb-nowrap">Solde {{ amount(line.balanceAfter) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </eb-overlay>
+}

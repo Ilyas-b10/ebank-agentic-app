@@ -72,6 +72,34 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "statement-service",
+      "name": "statement-service (compte de service)",
+      "description": "Client confidentiel : le job Spring Batch lit les operations du mois dans ebank-service",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${EBANK_STATEMENT_CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "credit-service",
+      "name": "credit-service (compte de service)",
+      "description": "Client confidentiel : l'outil MCP des releves interroge statement-service",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${EBANK_CREDIT_CLIENT_SECRET}",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -115,6 +143,18 @@
       "username": "service-account-ebank-service",
       "enabled": true,
       "serviceAccountClientId": "ebank-service",
+      "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "service-account-statement-service",
+      "enabled": true,
+      "serviceAccountClientId": "statement-service",
+      "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "service-account-credit-service",
+      "enabled": true,
+      "serviceAccountClientId": "credit-service",
       "realmRoles": ["SERVICE"]
     }
   ]

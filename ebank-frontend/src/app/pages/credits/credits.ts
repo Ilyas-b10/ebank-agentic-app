@@ -1,61 +1,78 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import {
-  CREDIT_CHANNEL_ICONS,
   CREDIT_CHANNEL_LABELS,
-  CREDIT_STATUS_CLASSES,
-  CREDIT_STATUS_ICONS,
-  CREDIT_STATUS_LABELS,
   CreditChannel,
   CreditDecision,
   CreditFilters,
   CreditRequest,
+  CreditSimulation,
+  CreditStats,
   CreditStatus,
 } from '../../core/models/credit.model';
 import { Customer } from '../../core/models/customer.model';
 import { LoadState } from '../../core/models/state.model';
 import { CreditService } from '../../core/services/credit.service';
 import { CustomerService } from '../../core/services/customer.service';
-import { formatMoney } from '../../core/utils/format';
-import { toErrorMessage } from '../../core/utils/http-error';
-import { ErrorAlert } from '../../shared/error-alert';
-import { Skeleton } from '../../shared/skeleton';
+import { formatAmount } from '../../core/utils/amount';
+import { isServiceUnavailable, toErrorMessage } from '../../core/utils/http-error';
+import { ChipOption, EbChipGroup } from '../../ui/chip-group';
+import { EbIcon } from '../../ui/icon';
+import { EbStateMessage } from '../../ui/state-message';
+import { EbStatusBadge } from '../../ui/status-badge';
+import { durationWords } from '../credit-simulator/credit-simulator';
 
 const STATUSES: CreditStatus[] = ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE'];
-const CHANNELS: CreditChannel[] = ['ANGULAR', 'TELEGRAM'];
 const MAX_REASON = 500;
 
-interface DecisionDialog {
-  request: CreditRequest;
-  decision: CreditDecision;
+type StatusFilter = CreditStatus | 'ALL';
+type ChannelFilter = CreditChannel | 'ALL';
+
+/** Retour de la derniere decision, affiche dans le panneau. */
+type Outcome = { kind: 'saved' } | { kind: 'conflict' } | { kind: 'error'; message: string };
+
+/** Comparaison sans casse ni accents : « idrissi » trouve « Idrissi », « benali » trouve « Bénali ». */
+export function normalize(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 /**
- * Espace conseiller : toutes les demandes (tous canaux), filtrees cote serveur, et decisions.
+ * Espace conseiller (maquette ConseillerCredits) : toutes les demandes (tous canaux) filtrees cote serveur par
+ * statut, canal et periode, recherche par nom dans la liste chargee, et panneau de decision a cote du tableau.
  * Le serveur garantit une seule decision par demande (409 si un autre conseiller a deja decide).
  */
 @Component({
   selector: 'app-credits',
-  imports: [DatePipe, Skeleton, ErrorAlert],
+  imports: [EbChipGroup, EbIcon, EbStateMessage, EbStatusBadge],
   templateUrl: './credits.html',
+  styleUrl: './credits.scss',
 })
 export class Credits {
   private readonly credits = inject(CreditService);
   private readonly customerService = inject(CustomerService);
+  private readonly route = inject(ActivatedRoute);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
-  // Filtres (le statut peut venir du tableau de bord : /credits?status=EN_ATTENTE).
-  protected readonly status = signal<CreditStatus | null>(
-    asStatus(inject(ActivatedRoute).snapshot.queryParamMap.get('status')),
-  );
-  protected readonly channel = signal<CreditChannel | null>(null);
-  protected readonly clientId = signal<number | null>(null);
-  protected readonly from = signal<string>('');
-  protected readonly to = signal<string>('');
+  // ---- Filtres (le statut peut venir du tableau de bord : /credits?status=EN_ATTENTE&demande=12) ----
+  protected readonly statusOptions: ChipOption<StatusFilter>[] = [
+    { value: 'EN_ATTENTE', label: 'En attente' },
+    { value: 'ACCEPTEE', label: 'Acceptées' },
+    { value: 'REFUSEE', label: 'Refusées' },
+    { value: 'ALL', label: 'Toutes' },
+  ];
+  protected readonly channelOptions: ChipOption<ChannelFilter>[] = [
+    { value: 'ALL', label: 'Tous les canaux' },
+    { value: 'ANGULAR', label: 'Web' },
+    { value: 'TELEGRAM', label: 'Telegram' },
+  ];
+  protected readonly status = signal<StatusFilter>(asStatus(this.route.snapshot.queryParamMap.get('status')) ?? 'ALL');
+  protected readonly channel = signal<ChannelFilter>('ALL');
+  protected readonly query = signal('');
+  protected readonly from = signal('');
+  protected readonly to = signal('');
 
   protected readonly periodError = computed(() =>
     this.from() && this.to() && this.from() > this.to() ? 'La date de début doit précéder la date de fin.' : null,
@@ -64,7 +81,12 @@ export class Credits {
   private readonly filters = computed<CreditFilters | null>(() =>
     this.periodError()
       ? null
-      : { status: this.status(), channel: this.channel(), clientId: this.clientId(), from: this.from(), to: this.to() },
+      : {
+          status: this.status() === 'ALL' ? null : (this.status() as CreditStatus),
+          channel: this.channel() === 'ALL' ? null : (this.channel() as CreditChannel),
+          from: this.from(),
+          to: this.to(),
+        },
   );
 
   protected readonly state = toSignal(
@@ -75,7 +97,12 @@ export class Credits {
           : this.credits.getAll(filters).pipe(
               map((data): LoadState<CreditRequest[]> => ({ status: 'LOADED', data, errorMessage: null })),
               catchError((err) =>
-                of<LoadState<CreditRequest[]>>({ status: 'ERROR', data: null, errorMessage: toErrorMessage(err) }),
+                of<LoadState<CreditRequest[]>>({
+                  status: 'ERROR',
+                  data: null,
+                  errorMessage: toErrorMessage(err),
+                  unavailable: isServiceUnavailable(err),
+                }),
               ),
               startWith<LoadState<CreditRequest[]>>({ status: 'LOADING', data: null, errorMessage: null }),
             ),
@@ -84,6 +111,12 @@ export class Credits {
     { initialValue: { status: 'LOADING', data: null, errorMessage: null } as LoadState<CreditRequest[]> },
   );
 
+  /** Dernier resultat charge : le tableau reste affiche pendant un rechargement apres decision. */
+  private readonly lastRequests = linkedSignal<LoadState<CreditRequest[]>, CreditRequest[]>({
+    source: this.state,
+    computation: (s, previous) => s.data ?? (s.status === 'LOADING' ? (previous?.value ?? []) : []),
+  });
+
   /** Noms des clients (le conseiller a le droit de lire customer-service) ; repli « Client #id » sinon. */
   protected readonly customers = toSignal(
     this.customerService.getCustomers().pipe(catchError(() => of<Customer[]>([]))),
@@ -91,94 +124,128 @@ export class Credits {
   );
   private readonly customerNames = computed(() => new Map(this.customers().map((c) => [c.id, c.name])));
 
+  /** Recherche par nom (ou reference) dans la liste chargee. */
+  protected readonly rows = computed(() => {
+    const q = normalize(this.query());
+    const list = this.lastRequests();
+    if (!q) return list;
+    return list.filter((r) => normalize(this.customerName(r.clientId)).includes(q) || normalize(r.reference).includes(q));
+  });
+
+  /** Nombre de demandes en attente, tous canaux (meme indicateur que le tableau de bord). */
+  protected readonly stats = toSignal(
+    this.reload$.pipe(
+      switchMap(() => this.credits.getStats(null, null).pipe(catchError(() => of<CreditStats | null>(null)))),
+    ),
+    { initialValue: null },
+  );
+
   protected readonly hasFilters = computed(
-    () => !!(this.status() || this.channel() || this.clientId() || this.from() || this.to()),
+    () => this.status() !== 'ALL' || this.channel() !== 'ALL' || !!this.query() || !!this.from() || !!this.to(),
   );
 
-  // Decision
-  protected readonly dialog = signal<DecisionDialog | null>(null);
+  // ---- Selection et decision ----
+  protected readonly selectedId = signal<number | null>(numberOrNull(this.route.snapshot.queryParamMap.get('demande')));
+  /** Demande choisie, relue dans la liste a chaque rechargement (statut a jour apres une decision ou un 409). */
+  protected readonly selected = linkedSignal<CreditRequest | null>(() => {
+    const id = this.selectedId();
+    return id === null ? null : (this.lastRequests().find((r) => r.id === id) ?? null);
+  });
+  protected readonly choice = signal<CreditDecision | null>(null);
   protected readonly reason = signal('');
+  protected readonly triedSave = signal(false);
   protected readonly deciding = signal(false);
-  protected readonly dialogError = signal<string | null>(null);
-  protected readonly notice = signal<{ tone: 'success' | 'warning'; text: string } | null>(null);
-  protected readonly reasonMissing = computed(
-    () => this.dialog()?.decision === 'REFUSER' && !this.reason().trim(),
+  protected readonly outcome = signal<Outcome | null>(null);
+
+  protected readonly reasonError = computed(() =>
+    this.triedSave() && this.choice() && !this.reason().trim()
+      ? `Indiquez le motif ${this.choice() === 'REFUSER' ? 'du refus' : 'de l’acceptation'} : le client le verra.`
+      : null,
   );
 
-  protected readonly statuses = STATUSES;
-  protected readonly channels = CHANNELS;
+  protected readonly saveLabel = computed(() => {
+    if (this.deciding()) return 'Enregistrement…';
+    if (!this.choice()) return 'Choisissez une décision';
+    return this.choice() === 'REFUSER' ? 'Refuser la demande' : 'Accepter la demande';
+  });
+
+  /** Mensualite indicative de la demande choisie (meme calcul serveur que le simulateur). */
+  protected readonly simulation = toSignal(
+    toObservable(this.selected).pipe(
+      map((r) => (r ? `${r.amount}|${r.durationMonths}` : null)),
+      distinctUntilChanged(),
+      switchMap((key) => {
+        if (!key) return of(null);
+        const [amount, months] = key.split('|').map(Number);
+        return this.credits.simulate(amount, months).pipe(catchError(() => of<CreditSimulation | null>(null)));
+      }),
+    ),
+    { initialValue: null },
+  );
+
   protected readonly maxReason = MAX_REASON;
-  protected readonly statusLabels = CREDIT_STATUS_LABELS;
-  protected readonly statusClasses = CREDIT_STATUS_CLASSES;
-  protected readonly statusIcons = CREDIT_STATUS_ICONS;
   protected readonly channelLabels = CREDIT_CHANNEL_LABELS;
-  protected readonly channelIcons = CREDIT_CHANNEL_ICONS;
-  protected readonly formatMoney = formatMoney;
+  protected readonly money = formatAmount;
+  protected readonly words = durationWords;
+
+  constructor() {
+    // Les filtres serveur ne changent pas la demande choisie si elle reste dans la liste.
+    toObservable(this.filters).subscribe(() => this.outcome.set(null));
+  }
 
   protected customerName(id: number): string {
     return this.customerNames().get(id) ?? `Client #${id}`;
   }
 
-  protected onClientChange(value: string): void {
-    this.clientId.set(value ? Number(value) : null);
+  protected rowAria(r: CreditRequest): string {
+    return `${r.reference}, ${this.customerName(r.clientId)}, ${this.money(r.amount, 0)} MAD sur ${r.durationMonths} mois, ${this.channelLabels[r.channel]}`;
   }
 
-  protected onChannelChange(value: string): void {
-    this.channel.set((value as CreditChannel) || null);
+  protected select(r: CreditRequest): void {
+    if (this.deciding()) return;
+    this.selectedId.set(r.id);
+    this.choice.set(null);
+    this.reason.set('');
+    this.triedSave.set(false);
+    this.outcome.set(null);
+  }
+
+  protected choose(decision: CreditDecision): void {
+    this.choice.set(decision);
+    this.outcome.set(null);
   }
 
   protected resetFilters(): void {
-    this.status.set(null);
-    this.channel.set(null);
-    this.clientId.set(null);
+    this.status.set('ALL');
+    this.channel.set('ALL');
+    this.query.set('');
     this.from.set('');
     this.to.set('');
   }
 
-  protected openDecision(request: CreditRequest, decision: CreditDecision): void {
-    this.dialog.set({ request, decision });
-    this.reason.set('');
-    this.dialogError.set(null);
-    this.notice.set(null);
-  }
-
-  /**
-   * Clic hors de la fenetre : fermeture. Methode sans valeur de retour : une expression qui vaudrait false
-   * dans le template ferait appeler preventDefault() par Angular, et le bouton ne soumettrait plus le formulaire.
-   */
-  protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.closeDecision();
-  }
-
-  protected closeDecision(): void {
-    if (!this.deciding()) this.dialog.set(null);
-  }
-
-  protected confirmDecision(): void {
-    const dialog = this.dialog();
-    if (!dialog || this.deciding() || this.reasonMissing()) return;
+  protected save(): void {
+    const request = this.selected();
+    const decision = this.choice();
+    if (!request || !decision || this.deciding()) return;
+    this.triedSave.set(true);
+    if (this.reasonError()) return;
     this.deciding.set(true);
-    this.dialogError.set(null);
-    const reason = this.reason().trim() || null;
-    this.credits.decide(dialog.request.id, dialog.decision, reason).subscribe({
+    this.outcome.set(null);
+    this.credits.decide(request.id, decision, this.reason().trim() || null).subscribe({
       next: (updated) => {
         this.deciding.set(false);
-        this.dialog.set(null);
-        this.notice.set({
-          tone: 'success',
-          text: `Demande ${updated.reference} ${updated.status === 'ACCEPTEE' ? 'acceptée' : 'refusée'}.`,
-        });
+        this.selected.set(updated);
+        this.outcome.set({ kind: 'saved' });
         this.reload$.next();
       },
       error: (err) => {
         this.deciding.set(false);
         if (err instanceof HttpErrorResponse && err.status === 409) {
-          // Un autre conseiller a deja decide : on ferme et on recharge pour afficher l'etat reel.
-          this.dialog.set(null);
-          this.notice.set({ tone: 'warning', text: `Demande ${dialog.request.reference} déjà traitée par ailleurs : la liste a été actualisée.` });
+          // Un autre conseiller a deja decide : la fiche affichera la decision retenue apres rechargement.
+          this.outcome.set({ kind: 'conflict' });
           this.reload$.next();
         } else {
-          this.dialogError.set(toErrorMessage(err));
+          this.outcome.set({ kind: 'error', message: toErrorMessage(err) });
         }
       },
     });
@@ -187,8 +254,23 @@ export class Credits {
   protected retry(): void {
     this.reload$.next();
   }
+
+  protected shortDate(iso: string): string {
+    return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  }
+
+  protected longDate(iso: string): string {
+    return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(
+      new Date(iso),
+    );
+  }
 }
 
 function asStatus(value: string | null): CreditStatus | null {
   return STATUSES.includes(value as CreditStatus) ? (value as CreditStatus) : null;
+}
+
+function numberOrNull(value: string | null): number | null {
+  const n = Number(value);
+  return value && Number.isInteger(n) ? n : null;
 }

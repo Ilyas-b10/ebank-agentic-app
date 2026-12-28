@@ -1,0 +1,137 @@
+<div class="as-page">
+  <header class="eb-page-header as-header">
+    <div class="min-w-0">
+      <h1 class="eb-h1">Mon assistant</h1>
+      <p class="eb-desktop-only">Vos comptes, vos opérations et vos demandes de crédit, rien d’autre.</p>
+      <p class="eb-mobile-only eb-small">Vos comptes et vos crédits uniquement</p>
+    </div>
+    <button type="button" class="eb-btn eb-btn-quiet eb-btn-sm" (click)="newConversation()" aria-label="Nouvelle conversation">
+      <eb-icon name="plus" [stroke]="2" /><span class="eb-desktop-only">Nouvelle conversation</span>
+    </button>
+  </header>
+
+  <div class="as-scroller" #scroller>
+    <div class="as-log" role="log" aria-live="polite" aria-label="Conversation">
+      @if (messages().length === 0) {
+        <div class="as-empty">
+          <eb-logo [size]="40" [hollow]="false" />
+          <p class="eb-strong m-0">Posez une question sur vos comptes ou vos demandes de crédit.</p>
+          <p class="eb-muted m-0">Je peux aussi préparer une demande de crédit : rien n’est enregistré sans votre confirmation.</p>
+        </div>
+      }
+
+      @for (m of messages(); track m.id) {
+        @if (m.role === 'user') {
+          <div class="as-user eb-pop"><p class="as-bubble">{{ m.content }}</p></div>
+        } @else {
+          <div class="as-ai eb-pop">
+            <span class="as-avatar" aria-hidden="true"><eb-logo [size]="18" [hollow]="false" /></span>
+            <div class="as-ai-body">
+              <span class="eb-sr-only">L’assistant :</span>
+              @if (m.pending) {
+                <span class="as-typing" role="status" aria-label="L’assistant écrit"><span></span><span></span><span></span></span>
+              } @else if (m.error) {
+                <p class="as-error m-0" role="alert">{{ m.content }}</p>
+              } @else {
+                <div class="md" [innerHTML]="m.content | simpleMarkdown"></div>
+                @if (m.reference && !m.draft) {
+                  <a routerLink="/mes-demandes" class="as-link">Voir {{ m.reference }} dans Mes demandes</a>
+                }
+              }
+            </div>
+          </div>
+
+          @if (m.draft; as d) {
+            @let st = cardState(m);
+            @let sim = simulations()[m.id];
+            <section class="as-card eb-pop" [attr.aria-labelledby]="'card-' + m.id" data-testid="draft-card" [attr.data-state]="st">
+              <div class="as-card-head" [class.is-done]="st === 'done'">
+                <h2 class="as-card-title" [id]="'card-' + m.id">
+                  <eb-icon [name]="st === 'done' ? 'check' : 'file'" [stroke]="st === 'done' ? 2.5 : 1.75" />
+                  @switch (st) {
+                    @case ('done') { Demande enregistrée }
+                    @case ('cancelled') { Brouillon annulé }
+                    @case ('expired') { Brouillon expiré }
+                    @case ('failed') { Demande non enregistrée }
+                    @case ('replaced') { Brouillon non confirmé }
+                    @default { Demande de crédit à confirmer }
+                  }
+                </h2>
+                <span class="eb-small as-ink">
+                  @switch (st) {
+                    @case ('done') { Référence {{ m.draftReference }} }
+                    @case ('saving') { Enregistrement… }
+                    @case ('cancelling') { Annulation… }
+                    @case ('cancelled') { Rien n’a été enregistré }
+                    @case ('expired') { Rien n’a été enregistré }
+                    @case ('failed') { Rien n’a été enregistré }
+                    @case ('replaced') { Rien n’a été enregistré }
+                    @default { Brouillon, non enregistré }
+                  }
+                </span>
+              </div>
+              <div class="as-card-body" [class.is-muted]="st === 'cancelled' || st === 'expired' || st === 'replaced' || st === 'failed'">
+                <div class="eb-stack-sm" style="gap: 4px">
+                  <span class="eb-amount-xl">{{ money(d.amount) }} MAD</span>
+                  <span class="as-ink">sur {{ d.durationMonths }} mois ({{ words(d.durationMonths) }})</span>
+                </div>
+                @if (sim) {
+                  <dl class="as-card-dl">
+                    <dt>Mensualité indicative</dt><dd>{{ money(sim.monthlyPayment) }} MAD</dd>
+                    <dt>Coût du crédit</dt><dd>{{ money(sim.totalCost) }} MAD</dd>
+                  </dl>
+                }
+              </div>
+              <div class="as-card-foot">
+                <span class="as-note" [class.is-expired]="st === 'expired'">
+                  <eb-icon name="clock" [stroke]="2" />
+                  @switch (st) {
+                    @case ('done') { En attente d’étude par un conseiller }
+                    @case ('cancelled') { Vous pouvez en préparer une autre à tout moment }
+                    @case ('expired') { Ce brouillon a expiré : redemandez le crédit pour en préparer un nouveau }
+                    @case ('failed') { Lisez la réponse de l’assistant ci-dessous }
+                    @case ('replaced') { Une réponse plus récente a remplacé ce brouillon }
+                    @default { Expire dans {{ minutesLeft(m) }} min }
+                  }
+                </span>
+                @if (st === 'pending' || st === 'saving' || st === 'cancelling') {
+                  <div class="as-card-actions">
+                    <button type="button" class="eb-btn eb-btn-secondary" (click)="cancelDraft(m)" [disabled]="busy()">
+                      @if (st === 'cancelling') { <span class="eb-spinner" aria-hidden="true"></span> }
+                      Annuler
+                    </button>
+                    <button type="button" class="eb-btn eb-btn-primary as-confirm" (click)="confirmDraft(m)" [disabled]="busy()" data-testid="confirm-draft">
+                      @if (st === 'saving') { <span class="eb-spinner" aria-hidden="true"></span>Envoi… } @else { Confirmer }
+                    </button>
+                  </div>
+                }
+                @if (st === 'done') {
+                  <a routerLink="/mes-demandes" class="as-link">Voir dans Mes demandes</a>
+                }
+              </div>
+            </section>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  <div class="as-composer">
+    <div class="eb-chips as-suggestions" role="group" aria-label="Suggestions">
+      @for (s of suggestions; track s) {
+        <button type="button" class="eb-chip" style="font-weight: 500" (click)="send(s)" [disabled]="busy()">{{ s }}</button>
+      }
+    </div>
+    <form class="as-form" (submit)="$event.preventDefault(); send()">
+      <label class="as-input">
+        <span class="eb-sr-only">Votre message</span>
+        <textarea #inputEl class="eb-field" rows="1" placeholder="Posez votre question…"
+                  title="Entrée pour envoyer, Maj+Entrée pour un retour à la ligne"
+                  [value]="draftText()" (input)="draftText.set($any($event.target).value)" (keydown)="onKeydown($event)"></textarea>
+      </label>
+      <button type="submit" class="eb-btn eb-btn-primary eb-btn-icon as-send" aria-label="Envoyer" [disabled]="busy() || !draftText().trim()">
+        <eb-icon name="send" [stroke]="2" />
+      </button>
+    </form>
+  </div>
+</div>
