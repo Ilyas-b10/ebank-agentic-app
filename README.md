@@ -206,7 +206,8 @@ d'environnement ci-dessus.
    *client credentials* au démarrage.
 7. `gateway-service`
 8. `analytics-service`, après Kafka : il crée le topic `ebank.operations` s'il n'existe pas.
-9. `statement-service`, après `ebank-service` (il y lit les opérations).
+9. `statement-service`, après `ebank-service` (il y lit les opérations). Attendre environ une minute avant de demander
+   ses relevés à un assistant : les autres services le découvrent dans Eureka avec un léger délai.
 10. Frontend : `cd ebank-frontend && npx ng serve`, puis http://localhost:4200
 
 ## Comptes de démo
